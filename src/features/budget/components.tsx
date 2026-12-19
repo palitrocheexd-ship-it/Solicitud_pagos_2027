@@ -52,7 +52,10 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
   const { isDesktop } = useResponsive();
   const usedPct = percent(row.exercised, row.assigned);
   const committedPct = percent(row.committed, row.assigned);
-  const overCommitted = row.exercised + row.committed > row.assigned;
+  // Disponible real para nuevas solicitudes (lo que valida la BD): Asignado − Ejercido − En trámite.
+  const free = row.assigned - row.exercised - row.committed;
+  const overCommitted = free < 0;
+  const exhausted = free <= 0;
   return (
     // Escritorio: 2 columnas; celular y tablet (o wide): a lo ancho.
     <Card style={isDesktop && !wide ? styles.dept : styles.deptFull}>
@@ -70,11 +73,12 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
         <Metric label="Asignado" value={formatMoney(row.assigned)} />
         <Metric label="Ejercido" value={formatMoney(row.exercised)} dot={C.exercised} />
         <Metric label="En trámite" value={formatMoney(row.committed)} dot={C.committed} />
-        <Metric label="Disponible" value={formatMoney(row.available)} strong tone={row.available < 0 ? colors.danger : colors.accent} />
+        <Metric label="Disponible" value={formatMoney(free)} strong tone={exhausted ? colors.danger : colors.accent} />
       </View>
       <View style={styles.deptFootRow}>
         <Text style={styles.deptFoot}>
-          {row.paid_count} pago(s) registrados{overCommitted ? ' · ⚠ lo comprometido supera el disponible' : ''}
+          {row.paid_count} pago(s) registrados
+          {overCommitted ? ' · ⚠ lo comprometido supera el asignado' : exhausted ? ' · ⚠ Presupuesto agotado: no admite nuevas solicitudes' : ''}
         </Text>
         {onOpen ? <Button label="Ver desglose →" variant="ghost" compact onPress={onOpen} /> : null}
       </View>

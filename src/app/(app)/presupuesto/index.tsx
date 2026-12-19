@@ -69,7 +69,7 @@ export default function BudgetDashboardScreen() {
             <Kpi label="Asignado total" value={formatMoney(totals.assigned)} />
             <Kpi label="Ejercido" value={formatMoney(totals.exercised)} tone={C.exercised} />
             <Kpi label="En trámite" value={formatMoney(totals.committed)} tone="#A86400" />
-            <Kpi label="Disponible" value={formatMoney(totals.available)} tone={colors.accent} />
+            <Kpi label="Disponible" value={formatMoney(totals.assigned - totals.exercised - totals.committed)} tone={colors.accent} />
           </View>
 
           <SectionLabel>Solicitudes por estatus · todos los departamentos</SectionLabel>
@@ -91,7 +91,7 @@ export default function BudgetDashboardScreen() {
 
           <Text style={styles.note}>
             Ejercido = pagos confirmados por Finanzas. En trámite = solicitudes enviadas o aprobadas aún no pagadas (se descuentan al
-            validar nuevas solicitudes para evitar sobregiros). Disponible = Asignado − Ejercido.
+            validar nuevas solicitudes para evitar sobregiros). Disponible = Asignado − Ejercido − En trámite (lo que aún se puede solicitar).
           </Text>
         </>
       )}
