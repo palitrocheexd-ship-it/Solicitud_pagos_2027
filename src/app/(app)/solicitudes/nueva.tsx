@@ -132,9 +132,17 @@ export default function NewRequestScreen() {
       </Title>
 
       {myBudget ? (
-        <Card style={styles.budgetCard}>
+        <Card style={StyleSheet.flatten([styles.budgetCard, (availableToRequest ?? 0) <= 0 && styles.budgetCardEmpty])}>
           <Text style={styles.budgetLabel}>Disponible para solicitar · {myBudget.department_name} 2027</Text>
-          <Text style={styles.budgetValue}>{formatMoney(availableToRequest)}</Text>
+          <Text style={[styles.budgetValue, (availableToRequest ?? 0) <= 0 && styles.budgetValueEmpty]}>
+            {formatMoney(availableToRequest)}
+          </Text>
+          {(availableToRequest ?? 0) <= 0 ? (
+            <Text style={styles.budgetEmpty}>
+              Presupuesto agotado: no se pueden registrar nuevas solicitudes hasta que se libere monto (rechazo o cancelación) o se
+              amplíe el presupuesto.
+            </Text>
+          ) : null}
           <Text style={styles.budgetHint}>
             Asignado {formatMoney(myBudget.assigned)} − ejercido {formatMoney(myBudget.exercised)} − en trámite{' '}
             {formatMoney(myBudget.committed)}
@@ -246,6 +254,9 @@ const styles = StyleSheet.create({
   budgetLabel: { color: colors.muted, fontSize: 13 },
   budgetValue: { color: colors.accent, fontSize: 26, fontWeight: '800', marginVertical: 2 },
   budgetHint: { color: colors.muted, fontSize: 12 },
+  budgetCardEmpty: { backgroundColor: '#FDECEC', borderColor: '#F3C4C4' },
+  budgetValueEmpty: { color: colors.danger },
+  budgetEmpty: { color: colors.danger, fontSize: 13, fontWeight: '600', marginBottom: space.xs },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
