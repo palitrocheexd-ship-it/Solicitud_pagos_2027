@@ -168,8 +168,10 @@ function Tag({ text, color }: { text: string; color: string }) {
   );
 }
 
-function AuditLog() {
+/** Bitácora; para eventos de usuario muestra a quién afectó (nombre desde la lista de usuarios). */
+function AuditLog({ users }: { users: ManagedUser[] }) {
   const q = useAuditLog(true);
+  const nameOf = new Map(users.map((u) => [u.id, `${u.full_name} (${u.email})`]));
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox message={(q.error as Error).message} onRetry={() => q.refetch()} />;
   if (!q.data?.length) return <Empty title="Sin eventos" />;
@@ -182,7 +184,7 @@ function AuditLog() {
             <Text style={styles.userMeta}>
               {e.actor?.full_name ?? 'Sistema'}
               {typeof e.details?.folio === 'number' ? ` · solicitud #${e.details.folio}` : ''}
-              {typeof e.details?.email === 'string' ? ` · ${e.details.email}` : ''}
+              {e.target_type === 'user' && e.target_id ? ` → ${nameOf.get(e.target_id) ?? e.details?.email ?? 'usuario'}` : ''}
             </Text>
           </View>
           <Text style={styles.userMeta}>{formatDateTime(e.created_at)}</Text>
@@ -220,7 +222,7 @@ export default function UsersScreen() {
       </View>
 
       {tab === 'bitacora' ? (
-        <AuditLog />
+        <AuditLog users={users.data ?? []} />
       ) : (
         <>
           {temp ? <TempPassword email={temp.email} password={temp.password} onClose={() => setTemp(null)} /> : null}
