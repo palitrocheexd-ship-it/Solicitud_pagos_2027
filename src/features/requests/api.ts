@@ -1,0 +1,181 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { uploadRequestFile, type PickedFile } from '@/lib/files';
+import { supabase } from '@/lib/supabase';
+import { onlyDigits, parseAmount, type requestSchema } from '@/lib/validation';
+import type { Database } from '@/types/database';
+import type { z } from 'zod';
+
+export type RequestStatus = Database['public']['Enums']['request_status'];
+type Row = Database['public']['Tables']['payment_requests']['Row'];
+
+export type RequestListItem = Pick<
+  Row,
+  'id' | 'folio' | 'supplier_name' | 'concept' | 'total' | 'status' | 'created_at' | 'invoice_number'
+> & {
+  departments: { name: string } | null;
+  profiles: { full_name: string } | null;
+};
+
+export type RequestDetail = Row & {
+  departments: { name: string } | null;
+  budget_items: { code: string; name: string } | null;
+  requester: { full_name: string; email: string } | null;
+  request_events: {
+    id: number;
+    from_status: RequestStatus | null;
+    to_status: RequestStatus;
+    comment: string | null;
+    created_at: string;
+    actor: { full_name: string } | null;
+  }[];
+};
+
+export const PAGE_SIZE = 20;
+const LIST_COLUMNS =
+  'id, folio, supplier_name, concept, total, status, created_at, invoice_number, departments(name), profiles!payment_requests_requester_id_fkey(full_name)';
+
+export const requestKeys = {
+  all: ['requests'] as const,
+  list: (scope: 'mine' | 'all', status: RequestStatus | 'todas') => ['requests', 'list', scope, status] as const,
+  detail: (id: string) => ['requests', 'detail', id] as const,
+};
+
+/** Lista paginada (cursor por rango). RLS decide qué filas ve cada rol; `mine` filtra al solicitante. */
+export function useRequestList(scope: 'mine' | 'all', status: RequestStatus | 'todas', userId?: string) {
+  return useInfiniteQuery({
+    queryKey: requestKeys.list(scope, status),
+    initialPageParam: 0,
+    enabled: scope === 'all' || !!userId,
+    queryFn: async ({ pageParam }) => {
+      let q = supabase
+        .from('payment_requests')
+        .select(LIST_COLUMNS)
+        .order('created_at', { ascending: false })
+        .range(pageParam, pageParam + PAGE_SIZE - 1);
+      if (scope === 'mine' && userId) q = q.eq('requester_id', userId);
+      if (status !== 'todas') q = q.eq('status', status);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as unknown as RequestListItem[];
+    },
+    getNextPageParam: (last, pages) => (last.length < PAGE_SIZE ? undefined : pages.length * PAGE_SIZE),
+  });
+}
+
+export function useRequestDetail(id: string) {
+  return useQuery({
+    queryKey: requestKeys.detail(id),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payment_requests')
+        .select(
+          `*, departments(name), budget_items(code, name),
+           requester:profiles!payment_requests_requester_id_fkey(full_name, email),
+           request_events(id, from_status, to_status, comment, created_at, actor:profiles(full_name))`,
+        )
+        .eq('id', id)
+        .order('created_at', { referencedTable: 'request_events', ascending: true })
+        .single();
+      if (error) throw error;
+      return data as unknown as RequestDetail;
+    },
+  });
+}
+
+export function useBudgetItems() {
+  return useQuery({
+    queryKey: ['budget_items'],
+    staleTime: 60 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('budget_items').select('id, code, name').eq('active', true).order('code');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+type ValidRequest = z.output<typeof requestSchema>;
+
+export function useCreateRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ values, invoiceFile }: { values: ValidRequest; invoiceFile: PickedFile | null }) => {
+      const isTransfer = values.paymentMethod === 'transferencia';
+      // requester_id, department_id y status los asigna la base (default + trigger), no el cliente.
+      const { data, error } = await supabase
+        .from('payment_requests')
+        .insert({
+          budget_item_id: values.budgetItemId,
+          invoice_number: values.invoiceNumber,
+          invoice_date: values.invoiceDate,
+          supplier_name: values.supplierName,
+          supplier_rfc: values.supplierRfc ? values.supplierRfc : null,
+          concept: values.concept,
+          subtotal: parseAmount(values.subtotal),
+          tax_amount: parseAmount(values.taxAmount),
+          payment_method: values.paymentMethod,
+          beneficiary_name: values.beneficiaryName,
+          bank_name: values.bankName,
+          clabe: isTransfer ? onlyDigits(values.clabe ?? '') : null,
+          card_number: isTransfer ? null : onlyDigits(values.cardNumber ?? ''),
+          notes: values.notes?.trim() ? values.notes.trim() : null,
+        })
+        .select('id')
+        .single();
+      if (error) throw error;
+
+      if (invoiceFile) {
+        try {
+          const path = await uploadRequestFile(data.id, 'factura', invoiceFile);
+          const { error: attachError } = await supabase.rpc('attach_invoice', { p_request_id: data.id, p_path: path });
+          if (attachError) throw attachError;
+        } catch (e) {
+          // La solicitud ya existe: no se pierde; el usuario puede reintentar el adjunto desde el detalle.
+          return { id: data.id, invoiceError: e as Error };
+        }
+      }
+      return { id: data.id, invoiceError: null };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: requestKeys.all });
+      qc.invalidateQueries({ queryKey: ['budget'] });
+    },
+  });
+}
+
+/** Mutaciones de flujo: todas pasan por funciones RPC que validan rol y transición en la base. */
+export function useRequestActions(id: string) {
+  const qc = useQueryClient();
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: requestKeys.all });
+    qc.invalidateQueries({ queryKey: ['budget'] });
+    qc.invalidateQueries({ queryKey: ['notifications'] });
+  };
+  const rpc = async (promise: PromiseLike<{ error: unknown }>) => {
+    const { error } = await promise;
+    if (error) throw error;
+  };
+
+  return {
+    approve: useMutation({ mutationFn: () => rpc(supabase.rpc('approve_request', { p_request_id: id })), onSuccess: refresh }),
+    reject: useMutation({
+      mutationFn: (reason: string) => rpc(supabase.rpc('reject_request', { p_request_id: id, p_reason: reason })),
+      onSuccess: refresh,
+    }),
+    cancel: useMutation({ mutationFn: () => rpc(supabase.rpc('cancel_request', { p_request_id: id })), onSuccess: refresh }),
+    markPaid: useMutation({
+      mutationFn: async ({ reference, file }: { reference: string; file: PickedFile }) => {
+        const path = await uploadRequestFile(id, 'comprobante', file);
+        await rpc(supabase.rpc('mark_request_paid', { p_request_id: id, p_payment_reference: reference, p_receipt_path: path }));
+      },
+      onSuccess: refresh,
+    }),
+    attachInvoice: useMutation({
+      mutationFn: async (file: PickedFile) => {
+        const path = await uploadRequestFile(id, 'factura', file);
+        await rpc(supabase.rpc('attach_invoice', { p_request_id: id, p_path: path }));
+      },
+      onSuccess: refresh,
+    }),
+  };
+}

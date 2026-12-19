@@ -1,0 +1,121 @@
+# Plataforma de Solicitudes de Pago y Control Presupuestal 2027
+
+Aplicación web que reemplaza el Excel "Solicitud de pagos" + correo electrónico. El colaborador registra su solicitud en un formulario validado, Finanzas la recibe con aviso en tiempo real, la aprueba, paga y sube el comprobante, y el gasto se refleja automáticamente en el dashboard presupuestal 2027 por departamento.
+
+- **Frontend:** Expo (React Native) con salida web, TypeScript estricto, Expo Router, TanStack Query.
+- **Backend:** Supabase (Postgres, Auth, Storage, Realtime). Proyecto `solicitudes-pago-2027` (`kviomilmiwzvosbglmod`, us-east-1).
+
+> **Nota sobre el stack.** El caso pide Next.js; se eligió Expo (React Native web), que permite reutilizar el mismo código en una app móvil más adelante. Toda la lógica de negocio vive en la base de datos, así que cambiar de frontend no requiere tocar reglas.
+
+## Cómo funciona
+
+| Perfil | Qué puede hacer |
+|---|---|
+| **Colaborador** (`solicitante`) | Ve sólo sus solicitudes y el presupuesto de su departamento. Registra solicitudes, adjunta la factura, cancela mientras esté "enviada", descarga el comprobante cuando se paga. |
+| **Finanzas** (`finanzas` / `admin`) | Bandeja con todas las solicitudes, aprueba / rechaza (con motivo), registra el pago con referencia + comprobante, ve el dashboard de todos los departamentos. |
+
+**Ciclo de una solicitud**
+
+```
+enviada ──aprobar──▶ aprobada ──pagar (referencia + comprobante)──▶ pagada  → cuenta como "Ejercido"
+   │                     │
+   ├──rechazar(motivo)───┴──▶ rechazada
+   └──cancelar (solicitante)──▶ cancelada
+```
+
+Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notifications`) que llega por Realtime: Finanzas recibe "Nueva solicitud #N" y el solicitante "Tu solicitud #N fue aprobada / pagada / rechazada".
+
+**Presupuesto 2027:** `Disponible = Asignado − Ejercido (pagado)`. Las solicitudes en trámite (enviadas o aprobadas) se muestran como "En trámite" y se descuentan al validar una nueva solicitud, para que no se pueda comprometer más de lo asignado.
+
+## Cómo resuelve los dolores del Excel
+
+| Dolor | Solución |
+|---|---|
+| Facturas "PENDIENTE", fechas omitidas, sumas manuales | Folio y fecha obligatorios (constraint en BD rechaza "PENDIENTE"); fecha no futura; **total calculado por la base** (`subtotal + IVA`, columna generada) con IVA 16% automático opcional. |
+| Datos bancarios en texto libre | Campos estructurados: método (transferencia/tarjeta), titular, banco, CLABE con **dígito verificador** (misma regla en cliente y en Postgres) o tarjeta con **Luhn**. El banco se autocompleta desde la CLABE. |
+| Sin trazabilidad ni comprobantes | Estatus visibles, línea de tiempo con fecha y responsable, factura y comprobante en un bucket privado con URLs firmadas de 5 minutos. |
+| Sin control presupuestal por área | El departamento se toma del perfil del usuario (no se puede elegir), cada solicitud se liga a una partida, y el dashboard muestra Asignado vs. Ejercido vs. Disponible en tiempo real. |
+
+## Arquitectura y decisiones
+
+**La base de datos es la fuente de verdad, no el cliente.** El frontend valida para dar buena experiencia, pero cada regla se repite en Postgres:
+
+- **RLS en todas las tablas.** Un colaborador sólo puede leer sus solicitudes; Finanzas lee todas. Nadie puede hacer `UPDATE` directo a `payment_requests`: no hay política de update.
+- **Transiciones por RPC** (`approve_request`, `reject_request`, `mark_request_paid`, `cancel_request`, `attach_invoice`), funciones `security definer` que validan rol y estatus de origen. Por eso el linter de Supabase marca un *warning* por cada una: es intencional, cada función revisa permisos internamente.
+- **Trigger `before insert`** fuerza `requester_id = auth.uid()`, departamento del perfil, estatus `enviada`, y rechaza si el monto excede el disponible del departamento.
+- **Helpers en un schema `private`** no expuesto por la API.
+- **Storage privado** con rutas `requests/{id}/factura-*` (sólo el solicitante, mientras está enviada) y `requests/{id}/comprobante-*` (sólo Finanzas, sobre solicitudes aprobadas).
+- **Rol y departamento** no se pueden auto-asignar: el trigger de alta crea el perfil como `solicitante` sin departamento, y sólo un admin lo asigna.
+
+**Escalabilidad.** Listas paginadas por rango (20 por página, "Cargar más"), índices compuestos para los filtros reales (`requester_id, created_at`, `status, created_at`, `department_id, fiscal_year, status`), índices en todas las llaves foráneas, políticas RLS con `(select auth.uid())` para que Postgres las evalúe una vez por consulta, y el resumen presupuestal se agrega en SQL (una sola función) en lugar de traer filas al cliente.
+
+**Qué prioricé (y qué dejé fuera)**
+
+1. *Integridad del dinero y del presupuesto* → reglas en BD, RLS y validación de CLABE.
+2. *Flujo completo de punta a punta* → solicitud, aviso, aprobación, pago con comprobante, reflejo en dashboard.
+3. *Trazabilidad* → bitácora y avisos en tiempo real.
+
+Fuera de alcance por tiempo, como siguientes pasos:
+- Avisos por correo (Edge Function + Resend disparada por el insert en `notifications`).
+- Pantalla de administración para alta de usuarios, departamentos y presupuestos (hoy se hace en el panel de Supabase).
+- Lectura automática del XML CFDI para prellenar folio, RFC y montos.
+- Catálogo de proveedores con sus cuentas guardadas.
+- Enmascarar la tarjeta completa al solicitante y cifrar datos bancarios en reposo (pgsodium/Vault).
+- Pruebas E2E (Playwright) y pruebas de RLS con pgTAP.
+
+## Estructura
+
+```
+src/
+  app/                     # Rutas (Expo Router)
+    _layout.tsx            # Providers + rutas protegidas por sesión
+    login.tsx
+    (app)/_layout.tsx      # Barra superior, navegación por rol, avisos en tiempo real
+    (app)/solicitudes/     # Mis solicitudes · nueva · detalle [id]
+    (app)/bandeja.tsx      # Bandeja de Finanzas
+    (app)/presupuesto.tsx  # Dashboard 2027
+    (app)/notificaciones.tsx
+  features/                # Acceso a datos por dominio (hooks de TanStack Query)
+    auth/ requests/ budget/ notifications/
+  components/              # UI reutilizable
+  lib/                     # Cliente Supabase, validación (zod), reglas bancarias, archivos, formato
+  types/database.ts        # Tipos generados desde el esquema de Supabase
+supabase/
+  migrations/              # Esquema, lógica, RLS y storage (lo que está aplicado en el proyecto)
+  seed.sql                 # Departamentos, partidas y presupuesto 2027
+```
+
+## Ejecutar localmente
+
+Requisitos: Node 20+.
+
+```bash
+npm install
+npx expo install --fix        # alinea versiones con el SDK de Expo instalado
+cp .env.example .env          # ya trae la URL y la llave pública del proyecto
+npm run web                   # abre http://localhost:8081
+```
+
+Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web` (genera `dist/`).
+
+### Usar tu propio proyecto Supabase
+
+1. Crea un proyecto y aplica, en orden, los archivos de `supabase/migrations/` (SQL Editor o `supabase db push`).
+2. Ejecuta `supabase/seed.sql`.
+3. Crea usuarios en *Authentication → Add user* y asígnales rol/departamento (instrucciones al final de `seed.sql`).
+4. Pon tu URL y llave *publishable* en `.env`.
+
+## Publicar (Vercel)
+
+1. Importa el repositorio en Vercel. `vercel.json` ya define el build (`npx expo export --platform web`), la carpeta `dist` y el rewrite para la SPA.
+2. Agrega las variables `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY`.
+3. Deploy.
+
+## Probar
+
+Accesos de prueba: se comparten por privado (un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial).
+
+1. Entra como **colaborador de TI** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
+2. Entra como **Finanzas** → el aviso aparece en *Avisos* y en la *Bandeja* (filtro "Enviadas"). Abre la solicitud → *Aprobar*. Luego captura la referencia, adjunta el comprobante → *Confirmar pago*.
+3. Revisa **Presupuesto**: TI muestra el monto como ejercido y su disponible baja.
+4. Vuelve como **colaborador de TI**: verás el aviso "fue pagada" y podrás descargar el comprobante. Un colaborador de **Comercial** no ve la solicitud de TI.

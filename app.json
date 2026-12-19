@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Solicitudes de Pago 2027",
+    "slug": "solicitudes-pago-2027",
+    "scheme": "solicitudespago",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
