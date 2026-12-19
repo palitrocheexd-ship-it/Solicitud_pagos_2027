@@ -10,14 +10,18 @@ import { colors } from '@/theme';
 
 // Expo Router exige que el layout raíz siempre monte un navegador: la carga se muestra encima, no en su lugar.
 function RootNavigator() {
-  const { session, initializing } = useAuth();
+  const { session, initializing, sessionReady } = useAuth();
+  // Mientras se lee la sesión guardada no se redirige a ningún lado: así, al recargar /usuarios
+  // (o cualquier ruta) se conserva la URL en lugar de pasar por /login y volver al inicio.
+  const allowApp = !sessionReady || !!session;
+  const allowLogin = sessionReady && !session;
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session}>
+        <Stack.Protected guard={allowApp}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={!session}>
+        <Stack.Protected guard={allowLogin}>
           <Stack.Screen name="login" />
         </Stack.Protected>
       </Stack>

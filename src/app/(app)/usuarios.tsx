@@ -201,6 +201,7 @@ export default function UsersScreen() {
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
   const [filter, setFilter] = useState('');
 
+  if (!profile) return <Loading />;
   if (!isAdmin) return <Redirect href="/" />;
 
   const list = (users.data ?? []).filter((u) =>

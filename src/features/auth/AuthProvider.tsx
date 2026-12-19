@@ -14,6 +14,8 @@ type AuthState = {
   isFinance: boolean;
   isAdmin: boolean;
   initializing: boolean;
+  /** true cuando ya se leyó la sesión guardada (antes de eso no se sabe si hay usuario). */
+  sessionReady: boolean;
   /** Motivo del último cierre de sesión forzado (inactividad, cuenta desactivada), para mostrarlo en el login. */
   signOutReason: string | null;
   signIn: (email: string, password: string) => Promise<void>;
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isFinance: !!profile?.active && (profile.role === 'finanzas' || profile.role === 'admin'),
       isAdmin: !!profile?.active && profile.role === 'admin',
       initializing: !sessionLoaded || (!!userId && profileQuery.isPending),
+      sessionReady: sessionLoaded,
       signOutReason,
       signIn: async (email, password) => {
         setSignOutReason(null);
