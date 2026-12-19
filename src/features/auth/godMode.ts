@@ -65,8 +65,10 @@ export async function impersonate(userId: string, adminName: string) {
 export async function returnToOrigin() {
   const origin = await getGodOrigin();
   if (!origin) return false;
-  const { error } = await supabase.auth.setSession({ access_token: origin.access_token, refresh_token: origin.refresh_token });
+  // Se borra el origen ANTES de cambiar la sesión: setSession dispara onAuthStateChange, que vuelve a
+  // leer el origen; si aún existiera, la banda de modo dios seguiría visible ya como administrador.
   await clearGodOrigin();
+  const { error } = await supabase.auth.setSession({ access_token: origin.access_token, refresh_token: origin.refresh_token });
   if (error) throw new Error('La sesión del administrador expiró. Inicia sesión de nuevo.');
   return true;
 }

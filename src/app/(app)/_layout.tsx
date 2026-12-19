@@ -142,6 +142,8 @@ function GodModeBanner() {
   const { godOrigin, profile, isAdmin, isFinance } = useAuth();
   const [busy, setBusy] = useState(false);
   if (!godOrigin || !profile) return null;
+  // Defensa adicional: si ya eres el usuario de origen, no hay nada a qué volver.
+  if (godOrigin.email && godOrigin.email.toLowerCase() === (profile.email ?? '').toLowerCase()) return null;
   const role = isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador';
   const back = async () => {
     setBusy(true);
