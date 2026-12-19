@@ -229,7 +229,8 @@ const styles = StyleSheet.create({
   btnText_secondary: { color: colors.ink },
   btnText_danger: { color: '#fff' },
   btnText_ghost: { color: colors.primary },
-  field: { marginBottom: space.md, flexGrow: 1, flexBasis: 240 },
+  // flexBasis 'auto' + minWidth: crece a lo ancho en filas (grid) sin estirarse a lo alto en columnas.
+  field: { marginBottom: space.md, flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 220 },
   fieldLabel: { fontSize: 13, fontWeight: '600', color: colors.ink, marginBottom: space.xs },
   input: {
     borderWidth: 1,
