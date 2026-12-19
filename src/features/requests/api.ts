@@ -66,6 +66,7 @@ export function useRequestList(scope: 'mine' | 'all', status: RequestStatus | 't
         .from('payment_requests')
         .select(search ? LIST_COLUMNS_SEARCH : LIST_COLUMNS)
         .order('created_at', { ascending: false })
+        .order('folio', { ascending: false })
         .range(pageParam, pageParam + PAGE_SIZE - 1);
       if (scope === 'mine' && userId) q = q.eq('requester_id', userId);
       if (status !== 'todas') q = q.eq('status', status);

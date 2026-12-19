@@ -38,6 +38,7 @@ export function useNotifications(userId?: string) {
         .from('notifications')
         .select('id, title, body, request_id, read_at, created_at')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(50);
       if (error) throw error;
       return data;

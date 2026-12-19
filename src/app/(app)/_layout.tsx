@@ -32,7 +32,11 @@ function TopBar() {
           <Text style={styles.brand}>Pagos 2027</Text>
           <View style={styles.nav}>
             {items.map((item) => {
-              const active = pathname.startsWith(item.href);
+              // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.
+              const inDetail = /^\/solicitudes\/(?!nueva)/.test(pathname);
+              const active = inDetail
+                ? item.href === (isFinance ? '/bandeja' : '/solicitudes')
+                : pathname.startsWith(item.href);
               return (
                 <Pressable
                   key={item.href}
