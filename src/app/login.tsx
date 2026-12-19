@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, ErrorBox, Field } from '@/components/ui';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { EMAIL_RE, useAuth } from '@/features/auth/AuthProvider';
 import { lockRemaining, registerFailure, resetThrottle } from '@/lib/loginThrottle';
 import { colors, radius, space } from '@/theme';
 
@@ -29,7 +29,12 @@ export default function LoginScreen() {
   const submit = async () => {
     if (lockedMs > 0) return;
     if (!email.trim() || !password) {
-      setError('Ingresa tu usuario o correo y tu contraseña.');
+      setError('Ingresa tu correo y contraseña.');
+      return;
+    }
+    if (!EMAIL_RE.test(email.trim().toLowerCase())) {
+      // Formato inválido: no se envía a Supabase ni cuenta como intento fallido.
+      setError('Escribe un correo válido (ej. nombre@empresa.mx). No se permite iniciar sesión sólo con el nombre de usuario.');
       return;
     }
     setLoading(true);
@@ -47,7 +52,7 @@ export default function LoginScreen() {
         const wait = await registerFailure();
         setLockedMs(wait);
         // Mensaje genérico: no revela si el correo existe.
-        setError(wait > 0 ? `Demasiados intentos fallidos. Intenta de nuevo en ${minutesLabel(wait)}.` : 'Usuario o contraseña incorrectos.');
+        setError(wait > 0 ? `Demasiados intentos fallidos. Intenta de nuevo en ${minutesLabel(wait)}.` : 'Correo o contraseña incorrectos.');
       }
       setPassword('');
     } finally {
@@ -71,13 +76,14 @@ export default function LoginScreen() {
         ) : null}
         {error ? <ErrorBox message={error} /> : null}
         <Field
-          label="Correo o usuario"
+          label="Correo"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
-          placeholder="usuario o nombre@empresa.mx"
+          inputMode="email"
+          placeholder="nombre@empresa.mx"
           maxLength={254}
         />
         <Field

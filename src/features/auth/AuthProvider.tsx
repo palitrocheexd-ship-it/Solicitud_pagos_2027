@@ -25,12 +25,8 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Permite entrar con solo el nombre de usuario: "admin1" → "admin1@<dominio de la empresa>". */
-const LOGIN_DOMAIN = process.env.EXPO_PUBLIC_LOGIN_DOMAIN ?? 'demo-edan.mx';
-export function toLoginEmail(input: string) {
-  const v = input.trim().toLowerCase();
-  return v.includes('@') ? v : `${v}@${LOGIN_DOMAIN}`;
-}
+/** Sólo se permite iniciar sesión con un correo válido (también se valida en la pantalla de login). */
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -88,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOutReason,
       signIn: async (email, password) => {
         setSignOutReason(null);
-        const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
+        const normalized = email.trim().toLowerCase();
+        if (!EMAIL_RE.test(normalized)) throw new Error('Escribe un correo válido (ej. nombre@empresa.mx).');
+        const { error } = await supabase.auth.signInWithPassword({ email: normalized, password });
         if (error) throw error;
       },
       signOut,
