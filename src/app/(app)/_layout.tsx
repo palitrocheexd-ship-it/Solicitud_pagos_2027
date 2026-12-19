@@ -6,6 +6,8 @@ import { Card, Loading, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { IDLE_MINUTES, useIdleLogout } from '@/features/auth/useIdleLogout';
 import { useNotifications, useNotificationsRealtime } from '@/features/notifications/api';
+import { returnToOrigin } from '@/features/auth/godMode';
+import { notify } from '@/lib/dialog';
 import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
 
@@ -135,6 +137,36 @@ function TopBar() {
   );
 }
 
+/** Banda visible mientras un administrador navega como otro usuario (modo dios, sólo pruebas). */
+function GodModeBanner() {
+  const { godOrigin, profile, isAdmin, isFinance } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!godOrigin || !profile) return null;
+  const role = isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador';
+  const back = async () => {
+    setBusy(true);
+    try {
+      await returnToOrigin();
+      router.replace('/usuarios');
+    } catch (e) {
+      notify('Modo dios', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={styles.godBar} accessibilityRole="alert">
+      <Text style={styles.godText}>
+        ⚡ Modo dios · estás como <Text style={{ fontWeight: '800' }}>{profile.full_name}</Text> ({role} ·{' '}
+        {profile.departments?.name ?? 'sin depto.'})
+      </Text>
+      <Pressable onPress={back} disabled={busy} accessibilityRole="button" style={styles.godButton}>
+        <Text style={styles.godButtonText}>{busy ? 'Volviendo…' : `Volver a ${godOrigin.name}`}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Contraseña temporal: no se puede usar la app hasta cambiarla. */
 function ForcedPasswordChange() {
   const { profile, refreshProfile, signOut } = useAuth();
@@ -161,6 +193,7 @@ export default function AppLayout() {
   // El Stack siempre se monta; la carga y el cambio obligatorio de contraseña se dibujan encima.
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} onTouchStart={touch}>
+      {profile ? <GodModeBanner /> : null}
       {profile ? <TopBar /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
       {!profile ? (
@@ -177,6 +210,19 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
+  godBar: {
+    backgroundColor: '#F2B134',
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+  },
+  godText: { color: colors.ink, fontSize: 13, flexShrink: 1 },
+  godButton: { backgroundColor: colors.ink, borderRadius: 8, paddingHorizontal: space.md, minHeight: 32, justifyContent: 'center' },
+  godButtonText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   bar: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingVertical: space.md, zIndex: 10 },
   inner: {
     width: '100%',

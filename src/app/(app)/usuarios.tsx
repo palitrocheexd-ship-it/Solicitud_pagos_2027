@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, Screen, SectionLabel, Title } from '@/components/ui';
@@ -13,7 +13,8 @@ import {
   type AppRole,
   type ManagedUser,
 } from '@/features/users/api';
-import { confirmAction } from '@/lib/dialog';
+import { impersonate, useGodModeEnabled } from '@/features/auth/godMode';
+import { confirmAction, notify } from '@/lib/dialog';
 import { formatDateTime } from '@/lib/format';
 import { colors, radius, space } from '@/theme';
 
@@ -84,7 +85,29 @@ function CreateUser({ onCreated }: { onCreated: (email: string, password: string
   );
 }
 
-function UserRow({ user, isSelf, onTempPassword }: { user: ManagedUser; isSelf: boolean; onTempPassword: (email: string, pw: string) => void }) {
+function UserRow({
+  user,
+  isSelf,
+  godMode,
+  onTempPassword,
+}: {
+  user: ManagedUser;
+  isSelf: boolean;
+  godMode: boolean;
+  onTempPassword: (email: string, pw: string) => void;
+}) {
+  const { profile } = useAuth();
+  const [entering, setEntering] = useState(false);
+  const enterAs = async () => {
+    setEntering(true);
+    try {
+      await impersonate(user.id, profile?.full_name ?? 'Administrador');
+      router.replace('/');
+    } catch (e) {
+      notify('Modo dios', (e as Error).message);
+      setEntering(false);
+    }
+  };
   const departments = useDepartments();
   const { update, resetPassword } = useUserAdmin();
   const [editing, setEditing] = useState(false);
@@ -132,6 +155,9 @@ function UserRow({ user, isSelf, onTempPassword }: { user: ManagedUser; isSelf: 
           {user.must_change_password ? <Tag text="Contraseña temporal" color={colors.warning} /> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
+          {godMode && !isSelf && user.active ? (
+            <Button label="⚡ Entrar como" variant="primary" compact onPress={enterAs} loading={entering} />
+          ) : null}
           <Button label={editing ? 'Cerrar' : 'Editar'} variant="secondary" compact onPress={() => setEditing((v) => !v)} />
           <Button label="Restablecer contraseña" variant="ghost" compact onPress={reset} loading={resetPassword.isPending} />
           {!isSelf ? (
@@ -197,6 +223,7 @@ function AuditLog({ users }: { users: ManagedUser[] }) {
 export default function UsersScreen() {
   const { isAdmin, profile } = useAuth();
   const users = useUsers(isAdmin);
+  const godMode = useGodModeEnabled(isAdmin).data === true;
   const [tab, setTab] = useState<'usuarios' | 'bitacora'>('usuarios');
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
   const [filter, setFilter] = useState('');
@@ -211,6 +238,14 @@ export default function UsersScreen() {
   return (
     <Screen>
       <Title subtitle="Alta de usuarios, roles, departamentos, accesos y bitácora de seguridad.">Usuarios y seguridad</Title>
+      {godMode ? (
+        <View style={styles.godNote}>
+          <Text style={{ color: colors.ink, fontSize: 13 }}>
+            ⚡ <Text style={{ fontWeight: '700' }}>Modo dios activo (sólo pruebas).</Text> "Entrar como" abre la sesión de cualquier usuario sin
+            contraseña y queda en la bitácora. Desactívalo antes de producción.
+          </Text>
+        </View>
+      ) : null}
       <View style={{ marginBottom: space.md }}>
         <Chips
           options={[
@@ -241,7 +276,7 @@ export default function UsersScreen() {
             ) : (
               list.map((u, i) => (
                 <View key={u.id} style={i > 0 ? styles.divider : undefined}>
-                  <UserRow user={u} isSelf={u.id === profile?.id} onTempPassword={(email, password) => setTemp({ email, password })} />
+                  <UserRow user={u} isSelf={u.id === profile?.id} godMode={godMode} onTempPassword={(email, password) => setTemp({ email, password })} />
                 </View>
               ))
             )}
@@ -261,6 +296,7 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   audit: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.md, paddingHorizontal: space.lg },
   temp: { backgroundColor: '#FFF8E8', borderColor: '#F0D9A8' },
+  godNote: { backgroundColor: '#FDF1D3', borderColor: '#F2B134', borderWidth: 1, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
   tempValue: {
     fontFamily: 'monospace',
     fontSize: 20,

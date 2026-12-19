@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { clearGodOrigin, getGodOrigin, type GodOrigin } from '@/features/auth/godMode';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
@@ -21,6 +22,9 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signOut: (reason?: string) => Promise<void>;
   refreshProfile: () => Promise<unknown>;
+  /** Modo dios: datos del administrador original mientras se navega como otro usuario. */
+  godOrigin: GodOrigin | null;
+  reloadGodOrigin: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -33,18 +37,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [signOutReason, setSignOutReason] = useState<string | null>(null);
+  const [godOrigin, setGodOrigin] = useState<GodOrigin | null>(null);
+  const reloadGodOrigin = useCallback(async () => setGodOrigin(await getGodOrigin()), []);
 
   useEffect(() => {
+    void reloadGodOrigin();
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setSessionLoaded(true);
     });
+    let lastUserId: string | undefined;
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      if (!next) queryClient.clear();
+      // Al cambiar de usuario (cierre de sesión o modo dios) se descarta todo el caché del anterior.
+      if (!next || next.user.id !== lastUserId) queryClient.clear();
+      lastUserId = next?.user.id;
+      void reloadGodOrigin();
     });
     return () => data.subscription.unsubscribe();
-  }, [queryClient]);
+  }, [queryClient, reloadGodOrigin]);
 
   const userId = session?.user.id;
   const profileQuery = useQuery({
@@ -61,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async (reason?: string) => {
     setSignOutReason(reason ?? null);
+    await clearGodOrigin();
     // scope 'local': cierra esta sesión; los tokens del servidor expiran solos.
     await supabase.auth.signOut({ scope: 'local' });
   }, []);
@@ -91,8 +103,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut,
       refreshProfile: () => profileQuery.refetch(),
+      godOrigin,
+      reloadGodOrigin,
     };
-  }, [session, sessionLoaded, userId, profileQuery, signOutReason, signOut]);
+  }, [session, sessionLoaded, userId, profileQuery, signOutReason, signOut, godOrigin, reloadGodOrigin]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

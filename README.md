@@ -64,6 +64,15 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 - **Mi cuenta**: datos del perfil, último acceso y cambio de contraseña.
 - La gestión corre en la Edge Function `admin-users` (`supabase/functions/admin-users`), la única pieza que usa la *service role*, y sólo en el servidor. Valida en cada llamada que quien la invoca sea un administrador activo.
 
+## ⚡ Modo dios (sólo pruebas)
+
+Para pruebas, un administrador puede usar **"Entrar como"** en *Usuarios* y navegar con la sesión de cualquier usuario sin conocer su contraseña. Una banda amarilla indica a quién está suplantando y ofrece **"Volver a …"**. Cada entrada queda en la bitácora (`god_mode.impersonate`). Lo resuelve la acción `impersonate` de la Edge Function (genera un enlace mágico de un solo uso del lado del servidor) y sólo funciona si:
+
+- quien la invoca es administrador activo, y
+- `app_settings.god_mode = true`.
+
+**Antes de cualquier uso real, apágalo:** `update public.app_settings set value = 'false' where key = 'god_mode';` (o elimina la acción `impersonate`).
+
 ## Seguridad
 
 | Capa | Medida |

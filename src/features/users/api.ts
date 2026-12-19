@@ -108,6 +108,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   'user.password_reset': 'Contraseña restablecida',
   'user.password_changed': 'Cambio de contraseña',
   'bank_details.viewed': 'Consulta de datos bancarios',
+  'god_mode.impersonate': '⚡ Modo dios: entró como usuario',
   'request.aprobada': 'Solicitud aprobada',
   'request.rechazada': 'Solicitud rechazada',
   'request.pagada': 'Pago registrado',

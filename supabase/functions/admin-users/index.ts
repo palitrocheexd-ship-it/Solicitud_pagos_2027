@@ -112,6 +112,23 @@ Deno.serve(async (req) => {
     // ---- Acciones de administrador ----
     if (caller.role !== 'admin') throw new HttpError(403, 'Sólo un administrador puede gestionar usuarios.');
 
+    // ---- MODO DIOS (sólo pruebas): abre la sesión de otro usuario sin contraseña ----
+    // Requiere admin activo + app_settings.god_mode = true. Queda en la bitácora.
+    if (action === 'impersonate') {
+      const { data: setting } = await admin.from('app_settings').select('value').eq('key', 'god_mode').maybeSingle();
+      if (setting?.value !== true) throw new HttpError(403, 'El modo dios está desactivado.');
+      const userId = body.user_id;
+      if (!isUuid(userId)) throw new HttpError(400, 'Usuario inválido.');
+      if (userId === caller.id) throw new HttpError(400, 'Ya estás en esa cuenta.');
+      const { data: target } = await admin.from('profiles').select('id, email, active').eq('id', userId).maybeSingle();
+      if (!target) throw new HttpError(404, 'Usuario no encontrado.');
+      if (!target.active) throw new HttpError(400, 'El usuario está desactivado.');
+      const { data: link, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: target.email });
+      if (error || !link?.properties?.hashed_token) throw new HttpError(500, 'No se pudo abrir la sesión.');
+      await audit(admin, caller.id, 'god_mode.impersonate', userId, { email: target.email });
+      return json(200, { token_hash: link.properties.hashed_token, email: target.email });
+    }
+
     if (action === 'list') {
       const [{ data: profiles, error: pErr }, { data: authData, error: aErr }] = await Promise.all([
         admin
