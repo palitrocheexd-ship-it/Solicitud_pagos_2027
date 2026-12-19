@@ -115,7 +115,8 @@ export default function NewRequestScreen() {
     }
   };
 
-  if (!profile?.department_id) {
+  if (!profile) return <Loading />;
+  if (!profile.department_id) {
     return (
       <Screen>
         <Empty title="Sin departamento asignado" message="Pide al administrador que te asigne un departamento para registrar solicitudes." />
