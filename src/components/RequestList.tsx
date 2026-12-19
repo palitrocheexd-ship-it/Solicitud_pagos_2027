@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, StatusBadge } from '@/components/ui';
@@ -58,8 +58,12 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
       ) : (
         <Card style={{ padding: 0 }}>
           {items.map((r, i) => (
-            <Link key={r.id} href={`/solicitudes/${r.id}`} asChild>
-              <Pressable style={({ pressed }) => [styles.item, i > 0 && styles.divider, pressed && { backgroundColor: '#F8F6F2' }]}>
+            <Pressable
+              key={r.id}
+              accessibilityRole="link"
+              onPress={() => router.push(`/solicitudes/${r.id}`)}
+              style={({ pressed }) => [styles.item, i > 0 && styles.divider, pressed && { backgroundColor: '#F8F6F2' }]}
+            >
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.meta}>
                     #{r.folio} · {formatDate(r.created_at)} · Factura {r.invoice_number}
@@ -80,8 +84,7 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
                   <Text style={styles.amount}>{formatMoney(r.total)}</Text>
                   <StatusBadge status={r.status} />
                 </View>
-              </Pressable>
-            </Link>
+            </Pressable>
           ))}
         </Card>
       )}

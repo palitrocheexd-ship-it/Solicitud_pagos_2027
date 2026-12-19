@@ -1,4 +1,4 @@
-import { Link, Stack, usePathname } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { Card, Loading, Screen, Title } from '@/components/ui';
@@ -34,28 +34,28 @@ function TopBar() {
             {items.map((item) => {
               const active = pathname.startsWith(item.href);
               return (
-                <Link key={item.href} href={item.href} asChild>
-                  <Pressable style={[styles.navItem, active && styles.navItemActive]}>
-                    <Text style={[styles.navText, active && styles.navTextActive]}>{item.label}</Text>
-                  </Pressable>
-                </Link>
+                <Pressable
+                  key={item.href}
+                  accessibilityRole="link"
+                  onPress={() => router.push(item.href)}
+                  style={active ? [styles.navItem, styles.navItemActive] : styles.navItem}
+                >
+                  <Text style={active ? [styles.navText, styles.navTextActive] : styles.navText}>{item.label}</Text>
+                </Pressable>
               );
             })}
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Link href="/notificaciones" asChild>
-            <Pressable accessibilityLabel={`Avisos, ${unread} sin leer`} style={styles.bell}>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/notificaciones')} accessibilityLabel={`Avisos, ${unread} sin leer`} style={styles.bell}>
               <Text style={styles.navText}>Avisos</Text>
               {unread > 0 ? (
                 <View style={styles.dot}>
                   <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
                 </View>
               ) : null}
-            </Pressable>
-          </Link>
-          <Link href="/cuenta" asChild>
-            <Pressable accessibilityLabel="Mi cuenta" style={styles.navItem}>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/cuenta')} accessibilityLabel="Mi cuenta" style={styles.navItem}>
               <Text style={styles.user}>{compact ? 'Mi cuenta' : profile?.full_name}</Text>
               {!compact ? (
                 <Text style={styles.userMeta}>
@@ -63,8 +63,7 @@ function TopBar() {
                   {isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador'}
                 </Text>
               ) : null}
-            </Pressable>
-          </Link>
+          </Pressable>
           <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.navItem}>
             <Text style={styles.navText}>Salir</Text>
           </Pressable>
