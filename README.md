@@ -29,6 +29,12 @@ enviada ──aprobar──▶ aprobada ──pagar (referencia + comprobante)�
 
 Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notifications`) que llega por Realtime: Finanzas recibe "Nueva solicitud #N" y el solicitante "Tu solicitud #N fue aprobada / pagada / rechazada".
 
+**Partidas por área:** cada departamento sólo ve y puede usar sus partidas autorizadas (tabla `department_budget_items`; p. ej. TI no ve *Mantenimiento y reparaciones*). La base rechaza cualquier partida fuera de su área aunque se intente por API.
+
+**Formatos de captura:** la fecha de factura usa el selector de fecha del navegador (no admite texto); importes sólo aceptan números con 2 decimales; folio y RFC sólo caracteres válidos; titular y banco sin dígitos. La base vuelve a validar todo.
+
+**Dashboard presupuestal:** KPIs globales, solicitudes por estatus (número y monto), tarjeta por departamento con *Ver desglose*, desglose por partida (ejercido y en trámite, con % del presupuesto) y la lista de cada solicitud que afecta el presupuesto (solicitante, proveedor, partida, monto, estatus, fecha de pago). Finanzas ve todos los departamentos; un colaborador ve el desglose de su propio departamento (sin datos bancarios) y sólo puede abrir sus propias solicitudes.
+
 **Presupuesto 2027:** `Disponible = Asignado − Ejercido (pagado)`. Las solicitudes en trámite (enviadas o aprobadas) se muestran como "En trámite" y se descuentan al validar una nueva solicitud, para que no se pueda comprometer más de lo asignado.
 
 ## Cómo resuelve los dolores del Excel
@@ -99,7 +105,7 @@ src/
     (app)/_layout.tsx      # Barra superior, navegación por rol, avisos en tiempo real
     (app)/solicitudes/     # Mis solicitudes · nueva · detalle [id]
     (app)/bandeja.tsx      # Bandeja de Finanzas
-    (app)/presupuesto.tsx  # Dashboard 2027
+    (app)/presupuesto/     # Dashboard 2027 (index) y desglose por departamento ([departamento])
     (app)/notificaciones.tsx
     (app)/usuarios.tsx     # Administración de usuarios + bitácora (sólo admin)
     (app)/cuenta.tsx       # Mi cuenta y cambio de contraseña

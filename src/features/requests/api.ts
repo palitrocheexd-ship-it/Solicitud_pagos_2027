@@ -106,14 +106,22 @@ export function useRevealBankDetails(id: string) {
   });
 }
 
-export function useBudgetItems() {
+/** Sólo las partidas autorizadas para el departamento del solicitante (la base también lo valida al guardar). */
+export function useBudgetItems(departmentId: number | null | undefined) {
   return useQuery({
-    queryKey: ['budget_items'],
+    queryKey: ['budget_items', departmentId],
+    enabled: !!departmentId,
     staleTime: 60 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('budget_items').select('id, code, name').eq('active', true).order('code');
+      const { data, error } = await supabase
+        .from('department_budget_items')
+        .select('budget_items!inner(id, code, name, active)')
+        .eq('department_id', departmentId!)
+        .eq('budget_items.active', true);
       if (error) throw error;
-      return data;
+      return (data as unknown as { budget_items: { id: number; code: string; name: string } }[])
+        .map((r) => r.budget_items)
+        .sort((a, b) => a.code.localeCompare(b.code));
     },
   });
 }

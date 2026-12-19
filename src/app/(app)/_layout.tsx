@@ -27,7 +27,7 @@ function TopBar() {
   const items: NavItem[] = [
     ...(isFinance ? [{ href: '/bandeja' as const, label: 'Bandeja' }] : []),
     { href: '/solicitudes', label: 'Mis solicitudes' },
-    { href: '/presupuesto', label: 'Presupuesto' },
+    { href: '/presupuesto', label: 'Dashboard' },
     ...(isAdmin ? [{ href: '/usuarios' as const, label: 'Usuarios' }] : []),
   ];
   // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.

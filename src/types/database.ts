@@ -105,6 +105,37 @@ export type Database = {
           },
         ]
       }
+      department_budget_items: {
+        Row: {
+          budget_item_id: number
+          department_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          budget_item_id: number
+          department_id: number
+        }
+        Update: {
+          budget_item_id?: number
+          department_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_budget_items_budget_item_id_fkey"
+            columns: ["budget_item_id"]
+            isOneToOne: false
+            referencedRelation: "budget_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_budget_items_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           created_at: string
@@ -401,6 +432,21 @@ export type Database = {
         Returns: undefined
       }
       cancel_request: { Args: { p_request_id: string }; Returns: undefined }
+      get_budget_breakdown: {
+        Args: { p_department?: number; p_year?: number }
+        Returns: {
+          budget_item_id: number
+          committed: number
+          department_id: number
+          department_name: string
+          exercised: number
+          in_process_count: number
+          item_code: string
+          item_name: string
+          paid_count: number
+          request_count: number
+        }[]
+      }
       get_budget_summary: {
         Args: { p_year?: number }
         Returns: {
@@ -411,6 +457,37 @@ export type Database = {
           department_name: string
           exercised: number
           paid_count: number
+        }[]
+      }
+      get_department_requests: {
+        Args: {
+          p_department: number
+          p_limit?: number
+          p_offset?: number
+          p_status?: Database["public"]["Enums"]["request_status"]
+          p_year?: number
+        }
+        Returns: {
+          concept: string
+          created_at: string
+          folio: number
+          id: string
+          item_code: string
+          item_name: string
+          paid_at: string
+          requester_id: string
+          requester_name: string
+          status: Database["public"]["Enums"]["request_status"]
+          supplier_name: string
+          total: number
+        }[]
+      }
+      get_status_summary: {
+        Args: { p_department?: number; p_year?: number }
+        Returns: {
+          amount: number
+          request_count: number
+          status: Database["public"]["Enums"]["request_status"]
         }[]
       }
       is_valid_card: { Args: { p: string }; Returns: boolean }

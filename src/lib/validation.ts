@@ -6,6 +6,8 @@ export { bankFromClabe, isValidCard, isValidClabe } from './banking';
 
 export const onlyDigits = (v: string) => v.replace(/\D/g, '');
 
+export { sanitizeAmount, sanitizeInvoice, sanitizePersonName, sanitizeRfc } from './inputFormat';
+
 /** Convierte "1,234.50" o "$1234.5" a número; NaN si no es válido. */
 export function parseAmount(raw: string): number {
   const cleaned = raw.replace(/[$,\s]/g, '');
@@ -39,7 +41,13 @@ export const requestSchema = z
     invoiceDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa el formato AAAA-MM-DD')
-      .refine((v) => !Number.isNaN(new Date(`${v}T12:00:00`).getTime()), 'Fecha inválida')
+      .refine((v) => {
+        // Rechaza fechas imposibles (ej. 2026-02-31) que JS "corrige" al mes siguiente.
+        const [y, m, day] = v.split('-').map(Number) as [number, number, number];
+        const d = new Date(y, m - 1, day);
+        return d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day;
+      }, 'Fecha inválida')
+      .refine((v) => v >= '2020-01-01', 'La fecha debe ser posterior a 2020-01-01')
       .refine((v) => v <= todayPlusOne(), 'La fecha de factura no puede ser futura'),
     supplierName: z.string().trim().min(2, 'Indica el proveedor').max(200),
     supplierRfc: z

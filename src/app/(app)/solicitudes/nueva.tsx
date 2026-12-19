@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, Chips, ErrorBox, Field, Loading, Screen, SectionLabel, Title } from '@/components/ui';
+import { DateField } from '@/components/DateField';
+import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, Screen, SectionLabel, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useBudgetSummary } from '@/features/budget/api';
 import { useBudgetItems, useCreateRequest } from '@/features/requests/api';
@@ -13,6 +14,10 @@ import {
   bankFromClabe,
   onlyDigits,
   parseAmount,
+  sanitizeAmount,
+  sanitizeInvoice,
+  sanitizePersonName,
+  sanitizeRfc,
   validateRequest,
   type RequestFormErrors,
   type RequestFormValues,
@@ -46,7 +51,9 @@ export default function NewRequestScreen() {
   const [invoiceFile, setInvoiceFile] = useState<PickedFile | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const items = useBudgetItems();
+  const items = useBudgetItems(profile?.department_id);
+  const today = new Date();
+  const maxDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   const budget = useBudgetSummary();
   const create = useCreateRequest();
 
@@ -108,6 +115,13 @@ export default function NewRequestScreen() {
     }
   };
 
+  if (!profile?.department_id) {
+    return (
+      <Screen>
+        <Empty title="Sin departamento asignado" message="Pide al administrador que te asigne un departamento para registrar solicitudes." />
+      </Screen>
+    );
+  }
   if (items.isPending) return <Loading />;
 
   return (
@@ -130,17 +144,21 @@ export default function NewRequestScreen() {
       <Card>
         <SectionLabel>Factura</SectionLabel>
         <View style={styles.grid}>
-          <Field label="No. de factura" required value={values.invoiceNumber} onChangeText={(t) => set('invoiceNumber', t)} error={errors.invoiceNumber} placeholder="Folio fiscal o serie-folio" autoCapitalize="characters" />
-          <Field label="Fecha de factura" required value={values.invoiceDate} onChangeText={(t) => set('invoiceDate', t)} error={errors.invoiceDate} placeholder="AAAA-MM-DD" maxLength={10} />
+          <Field label="No. de factura" required value={values.invoiceNumber} onChangeText={(t) => set('invoiceNumber', sanitizeInvoice(t))} error={errors.invoiceNumber} placeholder="Ej. A-1234 o UUID del CFDI" autoCapitalize="characters" hint="Letras, números, guion y diagonal." maxLength={40} />
+          <DateField label="Fecha de factura" required value={values.invoiceDate} onChange={(v) => set('invoiceDate', v)} error={errors.invoiceDate} min="2020-01-01" max={maxDate} />
         </View>
         <View style={styles.grid}>
           <Field label="Proveedor" required value={values.supplierName} onChangeText={(t) => set('supplierName', t)} error={errors.supplierName} placeholder="Razón social o nombre" />
-          <Field label="RFC del proveedor" value={values.supplierRfc} onChangeText={(t) => set('supplierRfc', t.toUpperCase())} error={errors.supplierRfc} placeholder="Opcional" autoCapitalize="characters" maxLength={13} />
+          <Field label="RFC del proveedor" value={values.supplierRfc} onChangeText={(t) => set('supplierRfc', sanitizeRfc(t))} error={errors.supplierRfc} placeholder="Opcional" autoCapitalize="characters" maxLength={13} />
         </View>
         <Field label="Concepto" required value={values.concept} onChangeText={(t) => set('concept', t)} error={errors.concept} multiline placeholder="¿Qué se compró o qué servicio se recibió?" />
 
-        <Text style={styles.fieldLabel}>Partida presupuestal *</Text>
-        <Chips options={budgetOptions} value={values.budgetItemId} onChange={(v) => set('budgetItemId', v)} />
+        <Text style={styles.fieldLabel}>Partida presupuestal * · {profile.departments?.name}</Text>
+        {budgetOptions.length === 0 ? (
+          <Text style={styles.error}>Tu departamento no tiene partidas autorizadas. Contacta a Finanzas.</Text>
+        ) : (
+          <Chips options={budgetOptions} value={values.budgetItemId} onChange={(v) => set('budgetItemId', v)} />
+        )}
         {errors.budgetItemId ? <Text style={styles.error}>{errors.budgetItemId}</Text> : null}
 
         <View style={{ height: space.lg }} />
@@ -154,11 +172,11 @@ export default function NewRequestScreen() {
       <Card>
         <SectionLabel>Importe</SectionLabel>
         <View style={styles.grid}>
-          <Field label="Subtotal" required value={values.subtotal} onChangeText={(t) => set('subtotal', t)} error={errors.subtotal} placeholder="0.00" inputMode="decimal" keyboardType="decimal-pad" />
+          <Field label="Subtotal" required value={values.subtotal} onChangeText={(t) => set('subtotal', sanitizeAmount(t))} error={errors.subtotal} placeholder="0.00" inputMode="decimal" keyboardType="decimal-pad" />
           {withIva ? (
             <Field label="IVA 16%" value={formatMoney(tax)} editable={false} />
           ) : (
-            <Field label="IVA / impuestos" value={values.taxAmount} onChangeText={(t) => set('taxAmount', t)} error={errors.taxAmount} inputMode="decimal" keyboardType="decimal-pad" />
+            <Field label="IVA / impuestos" value={values.taxAmount} onChangeText={(t) => set('taxAmount', sanitizeAmount(t))} error={errors.taxAmount} inputMode="decimal" keyboardType="decimal-pad" />
           )}
         </View>
         <Pressable onPress={() => setWithIva((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: withIva }}>
@@ -200,8 +218,8 @@ export default function NewRequestScreen() {
           <Field label="Número de tarjeta" required value={values.cardNumber} onChangeText={(t) => set('cardNumber', onlyDigits(t).slice(0, 16))} error={errors.cardNumber} placeholder="16 dígitos" inputMode="numeric" keyboardType="number-pad" />
         )}
         <View style={styles.grid}>
-          <Field label="Titular" required value={values.beneficiaryName} onChangeText={(t) => set('beneficiaryName', t)} error={errors.beneficiaryName} />
-          <Field label="Banco" required value={values.bankName} onChangeText={(t) => set('bankName', t)} error={errors.bankName} />
+          <Field label="Titular" required value={values.beneficiaryName} onChangeText={(t) => set('beneficiaryName', sanitizePersonName(t))} error={errors.beneficiaryName} />
+          <Field label="Banco" required value={values.bankName} onChangeText={(t) => set('bankName', sanitizePersonName(t))} error={errors.bankName} />
         </View>
         <Field label="Observaciones" value={values.notes} onChangeText={(t) => set('notes', t)} multiline placeholder="Opcional: información adicional para Finanzas" />
       </Card>
