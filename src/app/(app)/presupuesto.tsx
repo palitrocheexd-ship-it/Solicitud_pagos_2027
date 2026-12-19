@@ -4,25 +4,32 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { FISCAL_YEAR, useBudgetSummary, type BudgetRow } from '@/features/budget/api';
 import { formatMoney, percent } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase';
+import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
 
 const C = { exercised: colors.primary, committed: '#E0A33A' };
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  const { isPhone } = useResponsive();
   return (
-    <Card style={styles.kpi}>
+    // Celular: 2 por fila; tablet/escritorio: 4 (o los que quepan).
+    <Card style={isPhone ? { ...styles.kpi, ...styles.kpiPhone } : styles.kpi}>
       <Text style={styles.kpiLabel}>{label}</Text>
-      <Text style={[styles.kpiValue, tone ? { color: tone } : null]}>{value}</Text>
+      <Text style={[styles.kpiValue, tone ? { color: tone } : null, isPhone && { fontSize: 17 }]} adjustsFontSizeToFit numberOfLines={1}>
+        {value}
+      </Text>
     </Card>
   );
 }
 
 function DepartmentCard({ row }: { row: BudgetRow }) {
+  const { isDesktop } = useResponsive();
   const usedPct = percent(row.exercised, row.assigned);
   const committedPct = percent(row.committed, row.assigned);
   const overCommitted = row.exercised + row.committed > row.assigned;
   return (
-    <Card style={styles.dept}>
+    // Escritorio: 2 columnas; celular y tablet: una tarjeta a lo ancho.
+    <Card style={isDesktop ? styles.dept : styles.deptFull}>
       <View style={styles.deptHeader}>
         <Text style={styles.deptName}>{row.department_name}</Text>
         <Text style={styles.deptPct}>{usedPct.toFixed(1)}% ejercido</Text>
@@ -48,7 +55,7 @@ function DepartmentCard({ row }: { row: BudgetRow }) {
 
 function Metric({ label, value, dot, strong, tone }: { label: string; value: string; dot?: string; strong?: boolean; tone?: string }) {
   return (
-    <View style={{ flexBasis: 130, flexGrow: 1 }}>
+    <View style={{ flexBasis: 120, flexGrow: 1, flexShrink: 1, minWidth: 120 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
         <Text style={styles.metricLabel}>{label}</Text>
@@ -116,11 +123,13 @@ export default function BudgetScreen() {
 
 const styles = StyleSheet.create({
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.sm },
-  kpi: { flexBasis: 200, flexGrow: 1, marginBottom: 0 },
+  kpi: { flexBasis: 200, flexGrow: 1, flexShrink: 1, marginBottom: 0 },
+  kpiPhone: { flexBasis: '46%', minWidth: 0 },
   kpiLabel: { color: colors.muted, fontSize: 13 },
   kpiValue: { color: colors.ink, fontSize: 22, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   depts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md },
-  dept: { flexBasis: 440, flexGrow: 1, marginBottom: 0 },
+  dept: { flexBasis: 0, flexGrow: 1, minWidth: 420, marginBottom: 0 },
+  deptFull: { width: '100%', marginBottom: 0 },
   deptHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.md },
   deptName: { fontSize: 18, fontWeight: '700', color: colors.ink },
   deptPct: { color: colors.muted, fontSize: 13 },

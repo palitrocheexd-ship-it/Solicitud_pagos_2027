@@ -1,10 +1,12 @@
 import { Stack, router, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { Card, Loading, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { IDLE_MINUTES, useIdleLogout } from '@/features/auth/useIdleLogout';
 import { useNotifications, useNotificationsRealtime } from '@/features/notifications/api';
+import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
 
 type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios'; label: string };
@@ -12,11 +14,15 @@ type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios
 function TopBar() {
   const { profile, isFinance, isAdmin, signOut } = useAuth();
   const pathname = usePathname();
-  const { width } = useWindowDimensions();
+  const { isCompact } = useResponsive();
+  const [menuOpen, setMenuOpen] = useState(false);
   useNotificationsRealtime(profile?.id);
   const notifications = useNotifications(profile?.id);
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
-  const compact = width < 720;
+  const roleLabel = isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador';
+
+  // Al cambiar de pantalla (o pasar a escritorio) se cierra el menú móvil.
+  useEffect(() => setMenuOpen(false), [pathname, isCompact]);
 
   const items: NavItem[] = [
     ...(isFinance ? [{ href: '/bandeja' as const, label: 'Bandeja' }] : []),
@@ -24,49 +30,101 @@ function TopBar() {
     { href: '/presupuesto', label: 'Presupuesto' },
     ...(isAdmin ? [{ href: '/usuarios' as const, label: 'Usuarios' }] : []),
   ];
+  // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.
+  const inDetail = /^\/solicitudes\/(?!nueva)/.test(pathname);
+  const isActive = (href: NavItem['href']) =>
+    inDetail ? href === (isFinance ? '/bandeja' : '/solicitudes') : pathname.startsWith(href);
+
+  const bell = (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/notificaciones')}
+      accessibilityLabel={`Avisos, ${unread} sin leer`}
+      style={styles.bell}
+    >
+      <Text style={styles.navText}>Avisos</Text>
+      {unread > 0 ? (
+        <View style={styles.dot}>
+          <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+
+  if (isCompact) {
+    // Celular y tablet: marca + avisos + botón de menú; el menú se despliega a lo ancho.
+    return (
+      <View style={styles.bar}>
+        <View style={styles.inner}>
+          <Text style={styles.brand}>Pagos 2027</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+            {bell}
+            <Pressable
+              onPress={() => setMenuOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              accessibilityState={{ expanded: menuOpen }}
+              style={[styles.menuButton, menuOpen && styles.navItemActive]}
+            >
+              <Text style={styles.menuIcon}>{menuOpen ? '✕' : '☰'}</Text>
+            </Pressable>
+          </View>
+        </View>
+        {menuOpen ? (
+          <View style={styles.mobileMenu}>
+            {items.map((item) => (
+              <Pressable
+                key={item.href}
+                accessibilityRole="link"
+                onPress={() => router.push(item.href)}
+                style={isActive(item.href) ? [styles.mobileItem, styles.navItemActive] : styles.mobileItem}
+              >
+                <Text style={isActive(item.href) ? [styles.mobileText, styles.navTextActive] : styles.mobileText}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+            <View style={styles.mobileDivider} />
+            <Pressable accessibilityRole="link" onPress={() => router.push('/cuenta')} style={styles.mobileItem}>
+              <Text style={styles.user}>{profile?.full_name}</Text>
+              <Text style={styles.userMeta}>
+                {profile?.departments?.name ?? 'Sin departamento'} · {roleLabel} · Mi cuenta
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.mobileItem}>
+              <Text style={styles.mobileText}>Salir</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.bar}>
-      <View style={[styles.inner, compact && { flexWrap: 'wrap' }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, flexWrap: 'wrap' }}>
+      <View style={styles.inner}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <Text style={styles.brand}>Pagos 2027</Text>
           <View style={styles.nav}>
-            {items.map((item) => {
-              // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.
-              const inDetail = /^\/solicitudes\/(?!nueva)/.test(pathname);
-              const active = inDetail
-                ? item.href === (isFinance ? '/bandeja' : '/solicitudes')
-                : pathname.startsWith(item.href);
-              return (
-                <Pressable
-                  key={item.href}
-                  accessibilityRole="link"
-                  onPress={() => router.push(item.href)}
-                  style={active ? [styles.navItem, styles.navItemActive] : styles.navItem}
-                >
-                  <Text style={active ? [styles.navText, styles.navTextActive] : styles.navText}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
+            {items.map((item) => (
+              <Pressable
+                key={item.href}
+                accessibilityRole="link"
+                onPress={() => router.push(item.href)}
+                style={isActive(item.href) ? [styles.navItem, styles.navItemActive] : styles.navItem}
+              >
+                <Text style={isActive(item.href) ? [styles.navText, styles.navTextActive] : styles.navText}>{item.label}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/notificaciones')} accessibilityLabel={`Avisos, ${unread} sin leer`} style={styles.bell}>
-              <Text style={styles.navText}>Avisos</Text>
-              {unread > 0 ? (
-                <View style={styles.dot}>
-                  <Text style={styles.dotText}>{unread > 9 ? '9+' : unread}</Text>
-                </View>
-              ) : null}
-          </Pressable>
+          {bell}
           <Pressable accessibilityRole="link" onPress={() => router.push('/cuenta')} accessibilityLabel="Mi cuenta" style={styles.navItem}>
-              <Text style={styles.user}>{compact ? 'Mi cuenta' : profile?.full_name}</Text>
-              {!compact ? (
-                <Text style={styles.userMeta}>
-                  {profile?.departments?.name ?? 'Sin departamento'} ·{' '}
-                  {isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador'}
-                </Text>
-              ) : null}
+            <Text style={[styles.user, { textAlign: 'right' }]}>{profile?.full_name}</Text>
+            <Text style={[styles.userMeta, { textAlign: 'right' }]}>
+              {profile?.departments?.name ?? 'Sin departamento'} · {roleLabel}
+            </Text>
           </Pressable>
           <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.navItem}>
             <Text style={styles.navText}>Salir</Text>
@@ -119,7 +177,7 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingVertical: space.md },
+  bar: { backgroundColor: colors.primary, paddingHorizontal: space.lg, paddingVertical: space.md, zIndex: 10 },
   inner: {
     width: '100%',
     maxWidth: 1040,
@@ -135,11 +193,17 @@ const styles = StyleSheet.create({
   navItemActive: { backgroundColor: 'rgba(255,255,255,0.16)' },
   navText: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: '500' },
   navTextActive: { color: '#fff', fontWeight: '700' },
-  bell: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm, paddingVertical: 6 },
+  bell: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm, minHeight: 44 },
   dot: { backgroundColor: '#F2B134', borderRadius: 999, minWidth: 20, paddingHorizontal: 5, alignItems: 'center' },
   dotText: { color: colors.ink, fontSize: 11, fontWeight: '800' },
-  user: { color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'right' },
-  userMeta: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'right' },
+  user: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  userMeta: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+  menuButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  menuIcon: { color: '#fff', fontSize: 22, fontWeight: '600' },
+  mobileMenu: { width: '100%', maxWidth: 1040, alignSelf: 'center', marginTop: space.sm, gap: 2 },
+  mobileItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: 8 },
+  mobileText: { color: 'rgba(255,255,255,0.9)', fontSize: 16, fontWeight: '500' },
+  mobileDivider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.25)', marginVertical: space.sm },
 });
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';

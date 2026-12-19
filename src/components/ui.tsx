@@ -10,24 +10,28 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { useResponsive } from '@/lib/responsive';
 import { colors, radius, space, statusMeta } from '@/theme';
 import type { Database } from '@/types/database';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  const { isPhone } = useResponsive();
   const inner = <View style={styles.screenInner}>{children}</View>;
+  const pad = isPhone ? styles.screenContentPhone : null;
   return scroll ? (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.screenContent} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.screenContent, pad]} keyboardShouldPersistTaps="handled">
       {inner}
     </ScrollView>
   ) : (
-    <View style={[styles.screen, styles.screenContent]}>{inner}</View>
+    <View style={[styles.screen, styles.screenContent, pad]}>{inner}</View>
   );
 }
 
 export function Title({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
+  const { isPhone } = useResponsive();
   return (
-    <View style={{ marginBottom: space.lg }}>
-      <Text style={styles.title} accessibilityRole="header">
+    <View style={{ marginBottom: space.lg, flexShrink: 1 }}>
+      <Text style={[styles.title, isPhone && { fontSize: 22 }]} accessibilityRole="header">
         {children}
       </Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -36,7 +40,8 @@ export function Title({ children, subtitle }: { children: ReactNode; subtitle?: 
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const { isPhone } = useResponsive();
+  return <View style={[styles.card, isPhone && { padding: space.md }, style]}>{children}</View>;
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
@@ -190,6 +195,7 @@ export function Row({ label, value }: { label: string; value: ReactNode }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   screenContent: { padding: space.lg, paddingBottom: space.xxl * 2 },
+  screenContentPhone: { padding: space.md, paddingBottom: space.xxl * 2 },
   screenInner: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
   title: { fontSize: 26, fontWeight: '700', color: colors.ink, letterSpacing: -0.3 },
   subtitle: { fontSize: 14, color: colors.muted, marginTop: 2 },
@@ -238,7 +244,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: 10,
-    fontSize: 15,
+    minHeight: 44,
+    // 16 px evita que Safari en iPhone haga zoom al enfocar el campo.
+    fontSize: 16,
     color: colors.ink,
     backgroundColor: '#FCFBF9',
   },
@@ -249,6 +257,8 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: space.md,
     paddingVertical: 8,
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
@@ -263,6 +273,7 @@ const styles = StyleSheet.create({
   center: { padding: space.xxl, alignItems: 'center', justifyContent: 'center' },
   errorBox: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: space.sm,
     backgroundColor: colors.dangerBg,
@@ -279,5 +290,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   rowLabel: { color: colors.muted, fontSize: 14, flexShrink: 0 },
-  rowValue: { color: colors.ink, fontSize: 14, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
+  rowValue: { color: colors.ink, fontSize: 14, fontWeight: '500', textAlign: 'right', flexShrink: 1, flexWrap: 'wrap' },
 });

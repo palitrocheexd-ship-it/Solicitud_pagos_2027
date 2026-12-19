@@ -8,6 +8,7 @@ import { confirmAction, notify } from '@/lib/dialog';
 import { getSignedUrl, pickDocument, type PickedFile } from '@/lib/files';
 import { formatDate, formatDateTime, formatMoney, maskAccount } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase';
+import { useResponsive } from '@/lib/responsive';
 import { colors, space, statusMeta } from '@/theme';
 
 async function openFile(path: string) {
@@ -22,6 +23,7 @@ async function openFile(path: string) {
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, isFinance } = useAuth();
+  const { isCompact } = useResponsive();
   const detail = useRequestDetail(id);
 
   if (detail.isPending) return <Loading />;
@@ -35,22 +37,8 @@ export default function RequestDetailScreen() {
   const r = detail.data;
   const isOwner = r.requester_id === profile?.id;
 
-  return (
-    <Screen>
-      <View style={styles.header}>
-        <Title subtitle={`Solicitada por ${r.requester?.full_name ?? '—'} · ${r.departments?.name ?? ''}`}>
-          Solicitud #{r.folio}
-        </Title>
-        <StatusBadge status={r.status} />
-      </View>
-
-      {r.status === 'rechazada' && r.rejection_reason ? (
-        <ErrorBox message={`Motivo de rechazo: ${r.rejection_reason}`} />
-      ) : null}
-
-      <View style={styles.columns}>
-        <View style={styles.main}>
-          <Card style={styles.requesterCard}>
+  const requesterCard = (
+    <Card style={styles.requesterCard}>
             <SectionLabel>Solicitante</SectionLabel>
             <Text style={styles.requesterName}>{r.requester?.full_name ?? '—'}</Text>
             <Text style={styles.requesterMeta}>
@@ -58,7 +46,9 @@ export default function RequestDetailScreen() {
             </Text>
             <Text style={styles.requesterMeta}>Registró la solicitud el {formatDateTime(r.created_at)}</Text>
           </Card>
-          <Card>
+  );
+  const summaryCard = (
+    <Card>
             <Text style={styles.amount}>{formatMoney(r.total)}</Text>
             <Text style={styles.supplier}>{r.supplier_name}</Text>
             <Text style={{ color: colors.muted, marginTop: space.xs }}>{r.concept}</Text>
@@ -72,8 +62,9 @@ export default function RequestDetailScreen() {
             <Row label="Partida" value={r.budget_items ? `${r.budget_items.code} · ${r.budget_items.name}` : '—'} />
             <Row label="Ejercicio" value={String(r.fiscal_year)} />
           </Card>
-
-          <Card>
+  );
+  const paymentCard = (
+    <Card>
             <SectionLabel>Pago</SectionLabel>
             <Row label="Método" value={r.payment_method === 'transferencia' ? 'Transferencia SPEI' : 'Tarjeta'} />
             <Row label="Titular" value={r.beneficiary_name} />
@@ -84,8 +75,9 @@ export default function RequestDetailScreen() {
             {r.paid_at ? <Row label="Pagada el" value={formatDateTime(r.paid_at)} /> : null}
             {r.payer ? <Row label="Pagó" value={r.payer.full_name} /> : null}
           </Card>
-
-          <Card>
+  );
+  const docsCard = (
+    <Card>
             <SectionLabel>Documentos</SectionLabel>
             <View style={styles.docs}>
               {r.invoice_file_path ? (
@@ -99,12 +91,15 @@ export default function RequestDetailScreen() {
             </View>
             {isOwner && r.status === 'enviada' && !r.invoice_file_path ? <AttachInvoice id={r.id} /> : null}
           </Card>
-        </View>
-
-        <View style={styles.side}>
-          {isFinance && (r.status === 'enviada' || r.status === 'aprobada') ? <FinanceActions request={r} /> : null}
-          {isOwner && r.status === 'enviada' ? <OwnerActions id={r.id} /> : null}
-          <Card>
+  );
+  const actions = (
+    <>
+      {isFinance && (r.status === 'enviada' || r.status === 'aprobada') ? <FinanceActions request={r} /> : null}
+      {isOwner && r.status === 'enviada' ? <OwnerActions id={r.id} /> : null}
+    </>
+  );
+  const timeline = (
+    <Card>
             <SectionLabel>Seguimiento</SectionLabel>
             {r.request_events.map((ev) => (
               <View key={ev.id} style={styles.event}>
@@ -119,8 +114,46 @@ export default function RequestDetailScreen() {
               </View>
             ))}
           </Card>
-        </View>
+  );
+
+
+  return (
+    <Screen>
+      <View style={styles.header}>
+        <Title subtitle={`Solicitada por ${r.requester?.full_name ?? '—'} · ${r.departments?.name ?? ''}`}>
+          Solicitud #{r.folio}
+        </Title>
+        <StatusBadge status={r.status} />
       </View>
+
+      {r.status === 'rechazada' && r.rejection_reason ? (
+        <ErrorBox message={`Motivo de rechazo: ${r.rejection_reason}`} />
+      ) : null}
+
+      {/* Escritorio: dos columnas. Celular/tablet: una columna con las acciones justo después del resumen. */}
+      {isCompact ? (
+        <View>
+          {requesterCard}
+          {summaryCard}
+          {actions}
+          {paymentCard}
+          {docsCard}
+          {timeline}
+        </View>
+      ) : (
+        <View style={styles.columns}>
+          <View style={styles.main}>
+            {requesterCard}
+            {summaryCard}
+            {paymentCard}
+            {docsCard}
+          </View>
+          <View style={styles.side}>
+            {actions}
+            {timeline}
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }
@@ -260,9 +293,9 @@ function FinanceActions({ request }: { request: RequestDetail }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' },
-  columns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'flex-start' },
-  main: { flexGrow: 2, flexBasis: 420, minWidth: 0 },
-  side: { flexGrow: 1, flexBasis: 300, minWidth: 0 },
+  columns: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  main: { flex: 2, minWidth: 0 },
+  side: { flex: 1, minWidth: 0 },
   amount: { fontSize: 30, fontWeight: '800', color: colors.ink, fontVariant: ['tabular-nums'] },
   supplier: { fontSize: 17, fontWeight: '600', color: colors.ink, marginTop: 2 },
   docs: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', alignItems: 'center' },

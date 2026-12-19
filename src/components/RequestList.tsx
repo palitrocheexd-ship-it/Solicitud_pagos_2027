@@ -64,7 +64,7 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
               onPress={() => router.push(`/solicitudes/${r.id}`)}
               style={({ pressed }) => [styles.item, i > 0 && styles.divider, pressed && { backgroundColor: '#F8F6F2' }]}
             >
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={styles.meta}>
                     #{r.folio} · {formatDate(r.created_at)} · Factura {r.invoice_number}
                   </Text>
@@ -101,7 +101,7 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: 'row', gap: space.md, padding: space.lg, alignItems: 'center' },
+  item: { flexDirection: 'row', gap: space.md, padding: space.lg, alignItems: 'center', minHeight: 44 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   meta: { color: colors.subtle, fontSize: 12 },
   requester: { color: colors.primary, fontSize: 13, fontWeight: '600' },

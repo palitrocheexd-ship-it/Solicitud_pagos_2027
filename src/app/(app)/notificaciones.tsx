@@ -37,7 +37,7 @@ export default function NotificationsScreen() {
               onPress={() => n.request_id && router.push(`/solicitudes/${n.request_id}`)}
               style={[styles.item, i > 0 && styles.divider, !n.read_at && styles.unread]}
             >
-              <View style={{ flex: 1 }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220 }}>
                 <Text style={styles.title}>{n.title}</Text>
                 <Text style={styles.body}>{n.body}</Text>
               </View>
@@ -51,7 +51,8 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: 'row', gap: space.md, padding: space.lg },
+  // flexWrap: en celular la fecha baja debajo del texto en vez de comprimirlo.
+  item: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.lg, minHeight: 44 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   unread: { backgroundColor: '#F1F5FA' },
   title: { fontWeight: '600', color: colors.ink },

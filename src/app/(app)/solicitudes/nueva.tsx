@@ -207,9 +207,13 @@ export default function NewRequestScreen() {
       </Card>
 
       {submitError ? <ErrorBox message={submitError} /> : null}
-      <View style={{ flexDirection: 'row', gap: space.md, justifyContent: 'flex-end' }}>
-        <Button label="Cancelar" variant="secondary" onPress={() => router.back()} />
-        <Button label="Enviar a Finanzas" onPress={submit} loading={create.isPending} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap-reverse', gap: space.md, justifyContent: 'flex-end' }}>
+        <View style={{ flexGrow: 1, flexBasis: 140, maxWidth: 220 }}>
+          <Button label="Cancelar" variant="secondary" onPress={() => router.back()} />
+        </View>
+        <View style={{ flexGrow: 1, flexBasis: 180, maxWidth: 260 }}>
+          <Button label="Enviar a Finanzas" onPress={submit} loading={create.isPending} />
+        </View>
       </View>
     </Screen>
   );

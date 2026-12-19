@@ -116,7 +116,7 @@ function UserRow({ user, isSelf, onTempPassword }: { user: ManagedUser; isSelf: 
   return (
     <View style={[styles.userRow, !user.active && { opacity: 0.6 }]}>
       <View style={{ flexDirection: 'row', gap: space.md, flexWrap: 'wrap', alignItems: 'center' }}>
-        <View style={{ flex: 1, minWidth: 220 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220 }}>
           <Text style={styles.userName}>
             {user.full_name}
             {isSelf ? ' (tú)' : ''}
@@ -179,7 +179,7 @@ function AuditLog({ users }: { users: ManagedUser[] }) {
     <Card style={{ padding: 0 }}>
       {q.data.map((e, i) => (
         <View key={e.id} style={[styles.audit, i > 0 && styles.divider]}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240 }}>
             <Text style={{ fontWeight: '600', color: colors.ink }}>{AUDIT_LABEL[e.action] ?? e.action}</Text>
             <Text style={styles.userMeta}>
               {e.actor?.full_name ?? 'Sistema'}
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   userName: { fontSize: 15, fontWeight: '700', color: colors.ink },
   userMeta: { fontSize: 12, color: colors.muted, marginTop: 2 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  audit: { flexDirection: 'row', gap: space.md, padding: space.md, paddingHorizontal: space.lg },
+  audit: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.md, paddingHorizontal: space.lg },
   temp: { backgroundColor: '#FFF8E8', borderColor: '#F0D9A8' },
   tempValue: {
     fontFamily: 'monospace',
