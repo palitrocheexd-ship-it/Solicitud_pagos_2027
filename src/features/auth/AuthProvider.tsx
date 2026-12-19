@@ -25,6 +25,13 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Permite entrar con solo el nombre de usuario: "admin1" → "admin1@<dominio de la empresa>". */
+const LOGIN_DOMAIN = process.env.EXPO_PUBLIC_LOGIN_DOMAIN ?? 'demo-edan.mx';
+export function toLoginEmail(input: string) {
+  const v = input.trim().toLowerCase();
+  return v.includes('@') ? v : `${v}@${LOGIN_DOMAIN}`;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
@@ -81,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOutReason,
       signIn: async (email, password) => {
         setSignOutReason(null);
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
         if (error) throw error;
       },
       signOut,

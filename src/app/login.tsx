@@ -29,7 +29,7 @@ export default function LoginScreen() {
   const submit = async () => {
     if (lockedMs > 0) return;
     if (!email.trim() || !password) {
-      setError('Ingresa tu correo y contraseña.');
+      setError('Ingresa tu usuario o correo y tu contraseña.');
       return;
     }
     setLoading(true);
@@ -47,7 +47,7 @@ export default function LoginScreen() {
         const wait = await registerFailure();
         setLockedMs(wait);
         // Mensaje genérico: no revela si el correo existe.
-        setError(wait > 0 ? `Demasiados intentos fallidos. Intenta de nuevo en ${minutesLabel(wait)}.` : 'Correo o contraseña incorrectos.');
+        setError(wait > 0 ? `Demasiados intentos fallidos. Intenta de nuevo en ${minutesLabel(wait)}.` : 'Usuario o contraseña incorrectos.');
       }
       setPassword('');
     } finally {
@@ -71,14 +71,13 @@ export default function LoginScreen() {
         ) : null}
         {error ? <ErrorBox message={error} /> : null}
         <Field
-          label="Correo"
+          label="Correo o usuario"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
-          inputMode="email"
-          placeholder="nombre@empresa.mx"
+          placeholder="usuario o nombre@empresa.mx"
           maxLength={254}
         />
         <Field

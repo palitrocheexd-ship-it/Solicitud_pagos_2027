@@ -143,7 +143,7 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 
 ## Probar
 
-Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial).
+Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial). En el login se puede escribir el correo completo o solo el usuario (por ejemplo `admin1`). Existe además una cuenta de administrador `admin1` con contraseña débil **sólo para pruebas**: desactívala desde *Usuarios* antes de usar la plataforma con datos reales.
 
 1. Entra como **colaborador de TI** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
 2. Entra como **Finanzas** → el aviso aparece en *Avisos* y en la *Bandeja* (filtro "Enviadas"). Abre la solicitud → *Aprobar*. Luego captura la referencia, adjunta el comprobante → *Confirmar pago*.
