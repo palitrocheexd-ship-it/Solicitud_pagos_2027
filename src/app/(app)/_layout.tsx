@@ -1,7 +1,7 @@
 import { Link, Stack, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
-import { Card, Screen, Title } from '@/components/ui';
+import { Card, Loading, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { IDLE_MINUTES, useIdleLogout } from '@/features/auth/useIdleLogout';
 import { useNotifications, useNotificationsRealtime } from '@/features/notifications/api';
@@ -97,12 +97,20 @@ export default function AppLayout() {
   const { profile, signOut } = useAuth();
   const touch = useIdleLogout(!!profile, () => signOut(`Tu sesión se cerró tras ${IDLE_MINUTES} minutos sin actividad.`));
 
-  if (profile?.must_change_password) return <ForcedPasswordChange />;
-
+  // El Stack siempre se monta; la carga y el cambio obligatorio de contraseña se dibujan encima.
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }} onTouchStart={touch}>
-      <TopBar />
+      {profile ? <TopBar /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      {!profile ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, justifyContent: 'center' }]}>
+          <Loading />
+        </View>
+      ) : profile.must_change_password ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]}>
+          <ForcedPasswordChange />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -130,3 +138,5 @@ const styles = StyleSheet.create({
   user: { color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'right' },
   userMeta: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'right' },
 });
+
+export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';
