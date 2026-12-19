@@ -2,6 +2,7 @@
 
 Aplicación web que reemplaza el Excel "Solicitud de pagos" + correo electrónico. El colaborador registra su solicitud en un formulario validado, Finanzas la recibe con aviso en tiempo real, la aprueba, paga y sube el comprobante, y el gasto se refleja automáticamente en el dashboard presupuestal 2027 por departamento.
 
+- **Aplicación publicada:** https://solicitud-pagos-2027.vercel.app
 - **Frontend:** Expo (React Native) con salida web, TypeScript estricto, Expo Router, TanStack Query.
 - **Backend:** Supabase (Postgres, Auth, Storage, Realtime). Proyecto `solicitudes-pago-2027` (`kviomilmiwzvosbglmod`, us-east-1).
 
