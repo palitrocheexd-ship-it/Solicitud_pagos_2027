@@ -12,7 +12,10 @@ Aplicación web que reemplaza el Excel "Solicitud de pagos" + correo electrónic
 | Perfil | Qué puede hacer |
 |---|---|
 | **Colaborador** (`solicitante`) | Ve sólo sus solicitudes y el presupuesto de su departamento. Registra solicitudes, adjunta la factura, cancela mientras esté "enviada", descarga el comprobante cuando se paga. |
-| **Finanzas** (`finanzas` / `admin`) | Bandeja con todas las solicitudes, aprueba / rechaza (con motivo), registra el pago con referencia + comprobante, ve el dashboard de todos los departamentos. |
+| **Finanzas** (`finanzas`) | Bandeja con todas las solicitudes (con el nombre y departamento de quien solicitó y búsqueda por solicitante), aprueba / rechaza (con motivo), registra el pago con referencia + comprobante, ve el dashboard de todos los departamentos. |
+| **Administrador** (`admin`) | Todo lo de Finanzas, más la pantalla **Usuarios**: alta de usuarios, rol, departamento, desactivar / reactivar, restablecer contraseña y **bitácora de seguridad**. |
+
+**¿Quién solicitó el pago?** Cada solicitud guarda `requester_id` (lo asigna la base con el usuario de la sesión; no se puede falsificar desde el cliente). Se muestra en la bandeja ("Solicitó: nombre · departamento"), en una tarjeta "Solicitante" en el detalle (nombre, correo, departamento, fecha) y en la línea de tiempo junto con quién aprobó y quién pagó.
 
 **Ciclo de una solicitud**
 
@@ -47,6 +50,27 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 - **Storage privado** con rutas `requests/{id}/factura-*` (sólo el solicitante, mientras está enviada) y `requests/{id}/comprobante-*` (sólo Finanzas, sobre solicitudes aprobadas).
 - **Rol y departamento** no se pueden auto-asignar: el trigger de alta crea el perfil como `solicitante` sin departamento, y sólo un admin lo asigna.
 
+## Usuarios e inicio de sesión
+
+- **Inicio de sesión** con correo y contraseña (Supabase Auth). No hay registro público: sólo el administrador crea cuentas.
+- **Alta de usuarios** desde *Usuarios*: nombre, correo, rol y departamento. El sistema genera una **contraseña temporal** que se muestra una sola vez; al entrar, el usuario **debe cambiarla** antes de usar la app (la base bloquea operaciones mientras tanto).
+- **Mi cuenta**: datos del perfil, último acceso y cambio de contraseña.
+- La gestión corre en la Edge Function `admin-users` (`supabase/functions/admin-users`), la única pieza que usa la *service role*, y sólo en el servidor. Valida en cada llamada que quien la invoca sea un administrador activo.
+
+## Seguridad
+
+| Capa | Medida |
+|---|---|
+| Autenticación | Contraseñas de 12+ caracteres con mayúsculas, minúsculas, número y símbolo (validado en el servidor). Cambio obligatorio de contraseñas temporales. Mensaje genérico ante credenciales inválidas. Bloqueo progresivo del formulario tras 5 intentos fallidos (además de los límites por IP de Supabase Auth). |
+| Sesión | Cierre automático tras 15 min de inactividad. Una cuenta desactivada queda bloqueada en Auth (*ban*) y su sesión abierta se cierra al detectarse. |
+| Autorización | RLS en todas las tablas; cuentas inactivas pierden permisos aunque conserven un token. Transiciones de estatus sólo por funciones que validan rol. Rol y departamento no se pueden auto-asignar. |
+| Datos bancarios | CLABE y tarjeta **no son legibles por columna**: las listas y el detalle muestran sólo los últimos 4 dígitos. El número completo se obtiene con `reveal_bank_details` (sólo el solicitante o Finanzas) y **cada consulta queda en la bitácora**. |
+| Auditoría | `audit_log` registra altas, cambios de rol/departamento, desactivaciones, restablecimientos y cambios de contraseña, consultas de datos bancarios y aprobaciones / rechazos / pagos. Sólo el administrador la lee. |
+| Archivos | Bucket privado, tipos y tamaño limitados (PDF/XML/PNG/JPG, 10 MB), URLs firmadas de 5 minutos. |
+| Web | Cabeceras en `vercel.json`: CSP restrictiva, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. |
+
+**Pendiente en el panel de Supabase** (no se puede configurar por API desde aquí): activar *Leaked password protection* y subir la longitud mínima de contraseña a 12 en *Authentication → Providers → Email*, y opcionalmente CAPTCHA en el login.
+
 **Escalabilidad.** Listas paginadas por rango (20 por página, "Cargar más"), índices compuestos para los filtros reales (`requester_id, created_at`, `status, created_at`, `department_id, fiscal_year, status`), índices en todas las llaves foráneas, políticas RLS con `(select auth.uid())` para que Postgres las evalúe una vez por consulta, y el resumen presupuestal se agrega en SQL (una sola función) en lugar de traer filas al cliente.
 
 **Qué prioricé (y qué dejé fuera)**
@@ -57,7 +81,8 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 
 Fuera de alcance por tiempo, como siguientes pasos:
 - Avisos por correo (Edge Function + Resend disparada por el insert en `notifications`).
-- Pantalla de administración para alta de usuarios, departamentos y presupuestos (hoy se hace en el panel de Supabase).
+- Pantalla de administración de departamentos y presupuestos (hoy se hace en el panel de Supabase).
+- Segundo factor (MFA/TOTP de Supabase Auth) obligatorio para Finanzas y administradores.
 - Lectura automática del XML CFDI para prellenar folio, RFC y montos.
 - Catálogo de proveedores con sus cuentas guardadas.
 - Enmascarar la tarjeta completa al solicitante y cifrar datos bancarios en reposo (pgsodium/Vault).
@@ -75,13 +100,16 @@ src/
     (app)/bandeja.tsx      # Bandeja de Finanzas
     (app)/presupuesto.tsx  # Dashboard 2027
     (app)/notificaciones.tsx
+    (app)/usuarios.tsx     # Administración de usuarios + bitácora (sólo admin)
+    (app)/cuenta.tsx       # Mi cuenta y cambio de contraseña
   features/                # Acceso a datos por dominio (hooks de TanStack Query)
     auth/ requests/ budget/ notifications/
   components/              # UI reutilizable
   lib/                     # Cliente Supabase, validación (zod), reglas bancarias, archivos, formato
   types/database.ts        # Tipos generados desde el esquema de Supabase
 supabase/
-  migrations/              # Esquema, lógica, RLS y storage (lo que está aplicado en el proyecto)
+  migrations/              # Esquema, lógica, RLS, storage, usuarios y auditoría (lo aplicado en el proyecto)
+  functions/admin-users/   # Edge Function: gestión de usuarios y cambio de contraseña
   seed.sql                 # Departamentos, partidas y presupuesto 2027
 ```
 
@@ -102,8 +130,9 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 
 1. Crea un proyecto y aplica, en orden, los archivos de `supabase/migrations/` (SQL Editor o `supabase db push`).
 2. Ejecuta `supabase/seed.sql`.
-3. Crea usuarios en *Authentication → Add user* y asígnales rol/departamento (instrucciones al final de `seed.sql`).
-4. Pon tu URL y llave *publishable* en `.env`.
+3. Despliega la función: `supabase functions deploy admin-users --no-verify-jwt` (la función valida el token por su cuenta).
+4. Crea el primer administrador (instrucciones al final de `seed.sql`); el resto se da de alta desde la app.
+5. Pon tu URL y llave *publishable* en `.env`.
 
 ## Publicar (Vercel)
 
@@ -113,9 +142,11 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 
 ## Probar
 
-Accesos de prueba: se comparten por privado (un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial).
+Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial).
 
 1. Entra como **colaborador de TI** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
 2. Entra como **Finanzas** → el aviso aparece en *Avisos* y en la *Bandeja* (filtro "Enviadas"). Abre la solicitud → *Aprobar*. Luego captura la referencia, adjunta el comprobante → *Confirmar pago*.
 3. Revisa **Presupuesto**: TI muestra el monto como ejercido y su disponible baja.
 4. Vuelve como **colaborador de TI**: verás el aviso "fue pagada" y podrás descargar el comprobante. Un colaborador de **Comercial** no ve la solicitud de TI.
+5. Entra como **administrador** → *Usuarios* → crea un colaborador. Copia la contraseña temporal, inicia sesión con ella en otra ventana privada: la app exigirá cambiarla. Revisa la *Bitácora de seguridad* (alta, cambio de contraseña, consultas de CLABE).
+6. Desactiva ese usuario: ya no podrá iniciar sesión.

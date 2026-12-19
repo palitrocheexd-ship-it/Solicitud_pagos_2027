@@ -16,10 +16,12 @@ export type RequestListItem = Pick<
   profiles: { full_name: string } | null;
 };
 
-export type RequestDetail = Row & {
+/** clabe y card_number no son legibles por columna: se consultan con reveal_bank_details (queda en bitácora). */
+export type RequestDetail = Omit<Row, 'clabe' | 'card_number'> & {
   departments: { name: string } | null;
   budget_items: { code: string; name: string } | null;
-  requester: { full_name: string; email: string } | null;
+  requester: { full_name: string; email: string; departments: { name: string } | null } | null;
+  payer: { full_name: string } | null;
   request_events: {
     id: number;
     from_status: RequestStatus | null;
@@ -33,27 +35,41 @@ export type RequestDetail = Row & {
 export const PAGE_SIZE = 20;
 const LIST_COLUMNS =
   'id, folio, supplier_name, concept, total, status, created_at, invoice_number, departments(name), profiles!payment_requests_requester_id_fkey(full_name)';
+// Con búsqueda por solicitante se usa !inner para filtrar por la tabla relacionada.
+const LIST_COLUMNS_SEARCH = LIST_COLUMNS.replace('_fkey(full_name)', '_fkey!inner(full_name)');
+
+const DETAIL_COLUMNS = `id, folio, requester_id, department_id, fiscal_year, budget_item_id, invoice_number, invoice_date,
+  supplier_name, supplier_rfc, concept, subtotal, tax_amount, total, payment_method, beneficiary_name, bank_name,
+  bank_account_last4, notes, invoice_file_path, status, rejection_reason, payment_reference, receipt_file_path,
+  paid_at, paid_by, created_at, updated_at,
+  departments(name), budget_items(code, name),
+  requester:profiles!payment_requests_requester_id_fkey(full_name, email, departments(name)),
+  payer:profiles!payment_requests_paid_by_fkey(full_name),
+  request_events(id, from_status, to_status, comment, created_at, actor:profiles(full_name))`;
 
 export const requestKeys = {
   all: ['requests'] as const,
-  list: (scope: 'mine' | 'all', status: RequestStatus | 'todas') => ['requests', 'list', scope, status] as const,
+  list: (scope: 'mine' | 'all', status: RequestStatus | 'todas', search = '') =>
+    ['requests', 'list', scope, status, search] as const,
   detail: (id: string) => ['requests', 'detail', id] as const,
 };
 
 /** Lista paginada (cursor por rango). RLS decide qué filas ve cada rol; `mine` filtra al solicitante. */
-export function useRequestList(scope: 'mine' | 'all', status: RequestStatus | 'todas', userId?: string) {
+export function useRequestList(scope: 'mine' | 'all', status: RequestStatus | 'todas', userId?: string, requesterSearch = '') {
+  const search = requesterSearch.trim().replace(/[%_,()]/g, ' ').slice(0, 60);
   return useInfiniteQuery({
-    queryKey: requestKeys.list(scope, status),
+    queryKey: requestKeys.list(scope, status, search),
     initialPageParam: 0,
     enabled: scope === 'all' || !!userId,
     queryFn: async ({ pageParam }) => {
       let q = supabase
         .from('payment_requests')
-        .select(LIST_COLUMNS)
+        .select(search ? LIST_COLUMNS_SEARCH : LIST_COLUMNS)
         .order('created_at', { ascending: false })
         .range(pageParam, pageParam + PAGE_SIZE - 1);
       if (scope === 'mine' && userId) q = q.eq('requester_id', userId);
       if (status !== 'todas') q = q.eq('status', status);
+      if (search) q = q.ilike('profiles.full_name', `%${search}%`);
       const { data, error } = await q;
       if (error) throw error;
       return data as unknown as RequestListItem[];
@@ -68,16 +84,23 @@ export function useRequestDetail(id: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('payment_requests')
-        .select(
-          `*, departments(name), budget_items(code, name),
-           requester:profiles!payment_requests_requester_id_fkey(full_name, email),
-           request_events(id, from_status, to_status, comment, created_at, actor:profiles(full_name))`,
-        )
+        .select(DETAIL_COLUMNS)
         .eq('id', id)
         .order('created_at', { referencedTable: 'request_events', ascending: true })
         .single();
       if (error) throw error;
       return data as unknown as RequestDetail;
+    },
+  });
+}
+
+/** Revela CLABE / tarjeta completa. Sólo el solicitante o Finanzas; cada consulta queda en la bitácora. */
+export function useRevealBankDetails(id: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('reveal_bank_details', { p_request_id: id });
+      if (error) throw error;
+      return data?.[0] ?? { clabe: null, card_number: null };
     },
   });
 }

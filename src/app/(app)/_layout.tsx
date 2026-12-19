@@ -1,13 +1,16 @@
 import { Link, Stack, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ChangePasswordForm } from '@/components/ChangePasswordForm';
+import { Card, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { IDLE_MINUTES, useIdleLogout } from '@/features/auth/useIdleLogout';
 import { useNotifications, useNotificationsRealtime } from '@/features/notifications/api';
 import { colors, space } from '@/theme';
 
-type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/notificaciones'; label: string };
+type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios'; label: string };
 
 function TopBar() {
-  const { profile, isFinance, signOut } = useAuth();
+  const { profile, isFinance, isAdmin, signOut } = useAuth();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   useNotificationsRealtime(profile?.id);
@@ -15,16 +18,12 @@ function TopBar() {
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
   const compact = width < 720;
 
-  const items: NavItem[] = isFinance
-    ? [
-        { href: '/bandeja', label: 'Bandeja' },
-        { href: '/presupuesto', label: 'Presupuesto' },
-        { href: '/solicitudes', label: 'Mis solicitudes' },
-      ]
-    : [
-        { href: '/solicitudes', label: 'Mis solicitudes' },
-        { href: '/presupuesto', label: 'Presupuesto' },
-      ];
+  const items: NavItem[] = [
+    ...(isFinance ? [{ href: '/bandeja' as const, label: 'Bandeja' }] : []),
+    { href: '/solicitudes', label: 'Mis solicitudes' },
+    { href: '/presupuesto', label: 'Presupuesto' },
+    ...(isAdmin ? [{ href: '/usuarios' as const, label: 'Usuarios' }] : []),
+  ];
 
   return (
     <View style={styles.bar}>
@@ -46,7 +45,7 @@ function TopBar() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <Link href="/notificaciones" asChild>
-            <Pressable accessibilityLabel={`Notificaciones, ${unread} sin leer`} style={styles.bell}>
+            <Pressable accessibilityLabel={`Avisos, ${unread} sin leer`} style={styles.bell}>
               <Text style={styles.navText}>Avisos</Text>
               {unread > 0 ? (
                 <View style={styles.dot}>
@@ -55,15 +54,18 @@ function TopBar() {
               ) : null}
             </Pressable>
           </Link>
-          {!compact ? (
-            <View>
-              <Text style={styles.user}>{profile?.full_name}</Text>
-              <Text style={styles.userMeta}>
-                {profile?.departments?.name ?? 'Sin departamento'} · {isFinance ? 'Finanzas' : 'Colaborador'}
-              </Text>
-            </View>
-          ) : null}
-          <Pressable onPress={signOut} accessibilityRole="button" style={styles.navItem}>
+          <Link href="/cuenta" asChild>
+            <Pressable accessibilityLabel="Mi cuenta" style={styles.navItem}>
+              <Text style={styles.user}>{compact ? 'Mi cuenta' : profile?.full_name}</Text>
+              {!compact ? (
+                <Text style={styles.userMeta}>
+                  {profile?.departments?.name ?? 'Sin departamento'} ·{' '}
+                  {isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador'}
+                </Text>
+              ) : null}
+            </Pressable>
+          </Link>
+          <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.navItem}>
             <Text style={styles.navText}>Salir</Text>
           </Pressable>
         </View>
@@ -72,9 +74,33 @@ function TopBar() {
   );
 }
 
-export default function AppLayout() {
+/** Contraseña temporal: no se puede usar la app hasta cambiarla. */
+function ForcedPasswordChange() {
+  const { profile, refreshProfile, signOut } = useAuth();
+  if (!profile) return null;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <Screen>
+      <View style={{ maxWidth: 520, width: '100%', alignSelf: 'center', marginTop: space.xl }}>
+        <Title subtitle="Tu cuenta tiene una contraseña temporal. Crea una propia para continuar.">Cambia tu contraseña</Title>
+        <Card>
+          <ChangePasswordForm email={profile.email} onDone={() => refreshProfile()} />
+        </Card>
+        <Pressable onPress={() => signOut()}>
+          <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '600' }}>Salir</Text>
+        </Pressable>
+      </View>
+    </Screen>
+  );
+}
+
+export default function AppLayout() {
+  const { profile, signOut } = useAuth();
+  const touch = useIdleLogout(!!profile, () => signOut(`Tu sesión se cerró tras ${IDLE_MINUTES} minutos sin actividad.`));
+
+  if (profile?.must_change_password) return <ForcedPasswordChange />;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }} onTouchStart={touch}>
       <TopBar />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
     </View>

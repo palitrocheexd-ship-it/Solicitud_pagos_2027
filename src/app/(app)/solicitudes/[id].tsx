@@ -1,12 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, ErrorBox, Field, Loading, Row, Screen, SectionLabel, StatusBadge, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useRequestActions, useRequestDetail, type RequestDetail } from '@/features/requests/api';
+import { useRequestActions, useRequestDetail, useRevealBankDetails, type RequestDetail } from '@/features/requests/api';
 import { confirmAction, notify } from '@/lib/dialog';
 import { getSignedUrl, pickDocument, type PickedFile } from '@/lib/files';
-import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
+import { formatDate, formatDateTime, formatMoney, maskAccount } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase';
 import { colors, space, statusMeta } from '@/theme';
 
@@ -38,7 +38,7 @@ export default function RequestDetailScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Title subtitle={`Registrada el ${formatDateTime(r.created_at)} por ${r.requester?.full_name ?? '—'}`}>
+        <Title subtitle={`Solicitada por ${r.requester?.full_name ?? '—'} · ${r.departments?.name ?? ''}`}>
           Solicitud #{r.folio}
         </Title>
         <StatusBadge status={r.status} />
@@ -50,6 +50,14 @@ export default function RequestDetailScreen() {
 
       <View style={styles.columns}>
         <View style={styles.main}>
+          <Card style={styles.requesterCard}>
+            <SectionLabel>Solicitante</SectionLabel>
+            <Text style={styles.requesterName}>{r.requester?.full_name ?? '—'}</Text>
+            <Text style={styles.requesterMeta}>
+              {r.requester?.email ?? ''} · {r.requester?.departments?.name ?? r.departments?.name ?? ''}
+            </Text>
+            <Text style={styles.requesterMeta}>Registró la solicitud el {formatDateTime(r.created_at)}</Text>
+          </Card>
           <Card>
             <Text style={styles.amount}>{formatMoney(r.total)}</Text>
             <Text style={styles.supplier}>{r.supplier_name}</Text>
@@ -70,11 +78,11 @@ export default function RequestDetailScreen() {
             <Row label="Método" value={r.payment_method === 'transferencia' ? 'Transferencia SPEI' : 'Tarjeta'} />
             <Row label="Titular" value={r.beneficiary_name} />
             <Row label="Banco" value={r.bank_name} />
-            {r.clabe ? <Row label="CLABE" value={r.clabe} /> : null}
-            {r.card_number ? <Row label="Tarjeta" value={r.card_number} /> : null}
+            <BankAccount id={r.id} method={r.payment_method} last4={r.bank_account_last4} />
             {r.notes ? <Row label="Observaciones" value={r.notes} /> : null}
             {r.payment_reference ? <Row label="Referencia de pago" value={r.payment_reference} /> : null}
             {r.paid_at ? <Row label="Pagada el" value={formatDateTime(r.paid_at)} /> : null}
+            {r.payer ? <Row label="Pagó" value={r.payer.full_name} /> : null}
           </Card>
 
           <Card>
@@ -114,6 +122,34 @@ export default function RequestDetailScreen() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+/** Cuenta enmascarada; el número completo se pide al servidor y la consulta queda registrada. */
+function BankAccount({ id, method, last4 }: { id: string; method: RequestDetail['payment_method']; last4: string | null }) {
+  const reveal = useRevealBankDetails(id);
+  const label = method === 'transferencia' ? 'CLABE' : 'Tarjeta';
+  const full = reveal.data ? (method === 'transferencia' ? reveal.data.clabe : reveal.data.card_number) : null;
+  return (
+    <Row
+      label={label}
+      value={
+        <View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 1 }}>
+          <Text selectable style={{ color: colors.ink, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+            {full ?? maskAccount(last4)}
+          </Text>
+          {full ? (
+            <Pressable onPress={() => reveal.reset()}>
+              <Text style={styles.linkSmall}>Ocultar</Text>
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => reveal.mutate(undefined, { onError: (e) => notify('No autorizado', toUserMessage(e)) })}>
+              <Text style={styles.linkSmall}>{reveal.isPending ? 'Consultando…' : 'Mostrar completo (queda registrado)'}</Text>
+            </Pressable>
+          )}
+        </View>
+      }
+    />
   );
 }
 
@@ -235,4 +271,8 @@ const styles = StyleSheet.create({
   eventTitle: { fontWeight: '600', color: colors.ink },
   eventMeta: { color: colors.subtle, fontSize: 12 },
   eventComment: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  requesterCard: { backgroundColor: '#F3F6FA', borderColor: '#D9E2EE' },
+  requesterName: { fontSize: 18, fontWeight: '700', color: colors.ink },
+  requesterMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },
+  linkSmall: { color: colors.primary, fontSize: 12, fontWeight: '600' },
 });

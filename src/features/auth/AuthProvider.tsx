@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Database } from '@/types/database';
 
@@ -12,9 +12,13 @@ type AuthState = {
   session: Session | null;
   profile: Profile | null;
   isFinance: boolean;
+  isAdmin: boolean;
   initializing: boolean;
+  /** Motivo del último cierre de sesión forzado (inactividad, cuenta desactivada), para mostrarlo en el login. */
+  signOutReason: string | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (reason?: string) => Promise<void>;
+  refreshProfile: () => Promise<unknown>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -23,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [signOutReason, setSignOutReason] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -40,34 +45,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileQuery = useQuery({
     queryKey: ['profile', userId],
     enabled: !!userId,
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*, departments(name)')
-        .eq('id', userId!)
-        .single();
+      const { data, error } = await supabase.from('profiles').select('*, departments(name)').eq('id', userId!).single();
       if (error) throw error;
       return data as Profile;
     },
   });
+
+  const signOut = useCallback(async (reason?: string) => {
+    setSignOutReason(reason ?? null);
+    // scope 'local': cierra esta sesión; los tokens del servidor expiran solos.
+    await supabase.auth.signOut({ scope: 'local' });
+  }, []);
+
+  // Si un administrador desactiva la cuenta, se cierra la sesión en cuanto se detecta.
+  useEffect(() => {
+    if (profileQuery.data && !profileQuery.data.active) {
+      void signOut('Tu cuenta fue desactivada. Contacta al administrador.');
+    }
+  }, [profileQuery.data, signOut]);
 
   const value = useMemo<AuthState>(() => {
     const profile = profileQuery.data ?? null;
     return {
       session,
       profile,
-      isFinance: profile?.role === 'finanzas' || profile?.role === 'admin',
+      isFinance: !!profile?.active && (profile.role === 'finanzas' || profile.role === 'admin'),
+      isAdmin: !!profile?.active && profile.role === 'admin',
       initializing: !sessionLoaded || (!!userId && profileQuery.isPending),
+      signOutReason,
       signIn: async (email, password) => {
+        setSignOutReason(null);
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
       },
-      signOut: async () => {
-        await supabase.auth.signOut();
-      },
+      signOut,
+      refreshProfile: () => profileQuery.refetch(),
     };
-  }, [session, sessionLoaded, userId, profileQuery.data, profileQuery.isPending]);
+  }, [session, sessionLoaded, userId, profileQuery, signOutReason, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

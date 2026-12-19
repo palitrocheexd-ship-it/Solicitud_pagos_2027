@@ -11,7 +11,10 @@ insert into public.budgets(department_id, fiscal_year, assigned_amount)
 select id, 2027, case name when 'Operaciones' then 1500000 when 'TI' then 800000 when 'Comercial' then 1200000 else 600000 end
 from public.departments on conflict do nothing;
 
--- Usuarios: créalos en Supabase Dashboard > Authentication > Add user (con "Auto confirm"),
--- y después asígnales rol y departamento:
+-- Usuarios: el primer administrador se crea en Supabase Dashboard > Authentication > Add user ("Auto confirm")
+-- y se le asigna el rol con:
+--   update public.profiles set role = 'admin', department_id = (select id from public.departments where name = 'Administración') where email = 'admin@tu-dominio.mx';
+-- A partir de ahí, el administrador da de alta al resto desde la pantalla "Usuarios" de la app.
+-- (Alternativa manual:)
 --   update public.profiles set role = 'finanzas',    department_id = (select id from public.departments where name = 'Administración') where email = 'finanzas@tu-dominio.mx';
 --   update public.profiles set role = 'solicitante', department_id = (select id from public.departments where name = 'TI')             where email = 'ti@tu-dominio.mx';

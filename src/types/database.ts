@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          target_id: string | null
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_items: {
         Row: {
           active: boolean
@@ -133,6 +172,7 @@ export type Database = {
       }
       payment_requests: {
         Row: {
+          bank_account_last4: string | null
           bank_name: string
           beneficiary_name: string
           budget_item_id: number
@@ -165,6 +205,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bank_account_last4?: never
           bank_name: string
           beneficiary_name: string
           budget_item_id: number
@@ -196,6 +237,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bank_account_last4?: never
           bank_name?: string
           beneficiary_name?: string
           budget_item_id?: number
@@ -259,29 +301,38 @@ export type Database = {
       }
       profiles: {
         Row: {
+          active: boolean
           created_at: string
           department_id: number | null
           email: string
           full_name: string
           id: string
+          must_change_password: boolean
           role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           department_id?: number | null
           email: string
           full_name: string
           id: string
+          must_change_password?: boolean
           role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           department_id?: number | null
           email?: string
           full_name?: string
           id?: string
+          must_change_password?: boolean
           role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
         }
         Relationships: [
           {
@@ -375,6 +426,13 @@ export type Database = {
       reject_request: {
         Args: { p_reason: string; p_request_id: string }
         Returns: undefined
+      }
+      reveal_bank_details: {
+        Args: { p_request_id: string }
+        Returns: {
+          card_number: string
+          clabe: string
+        }[]
       }
     }
     Enums: {

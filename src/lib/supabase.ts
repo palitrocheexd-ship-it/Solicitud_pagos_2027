@@ -32,6 +32,7 @@ export function toUserMessage(error: unknown): string {
   if (msg.includes('invoice_number_check')) return 'Captura un número de factura válido (no se permite "PENDIENTE").';
   if (msg.includes('clabe_check')) return 'La CLABE no es válida.';
   if (msg.includes('card_number_check')) return 'El número de tarjeta no es válido.';
-  if (msg.includes('row-level security')) return 'No tienes permiso para realizar esta acción.';
+  if (msg.includes('row-level security') || msg.includes('permission denied')) return 'No tienes permiso para realizar esta acción.';
+  if (msg.includes('JWT expired')) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
   return msg;
 }
