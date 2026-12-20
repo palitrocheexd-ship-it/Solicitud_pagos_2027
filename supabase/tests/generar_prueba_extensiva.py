@@ -28,10 +28,10 @@ CATALOG = {
   '5900': [('Imprenta Rápida', 'Tarjetas de presentación'), ('Meta Ads', 'Campaña publicitaria'), ('Lonas y Display', 'Material para stand')],
 }
 USERS = {
-  'TI': ('ti@demo-edan.mx', ['5200', '5400', '5500', '5600', '5800'], 24),
-  'Operaciones': ('operaciones@demo-edan.mx', ['5100', '5200', '5300', '5500', '5700'], 30),
-  'Comercial': ('comercial@demo-edan.mx', ['5200', '5500', '5600', '5900'], 24),
-  'Administración': ('admin1@demo-edan.mx', ['5100', '5200', '5600', '5700', '5800'], 20),
+  'TI': ('ti@demo.mx', ['5200', '5400', '5500', '5600', '5800'], 24),
+  'Operaciones': ('operaciones@demo.mx', ['5100', '5200', '5300', '5500', '5700'], 30),
+  'Comercial': ('comercial@demo.mx', ['5200', '5500', '5600', '5900'], 24),
+  'Administración': ('admin1@demo.mx', ['5100', '5200', '5600', '5700', '5800'], 20),
 }
 
 reqs = []; n = 0
@@ -76,7 +76,7 @@ open('/home/claude/pruebas/02_cancel.sql', 'w').write('\n'.join(c))
 REASONS = ['Factura no coincide con la cotización autorizada.', 'Falta orden de compra firmada.', 'Proveedor no dado de alta en el padrón.', 'Monto duplicado con solicitud previa.', 'Concepto fuera de política de gastos.']
 f = []
 for i, r in enumerate(reqs):
-    actor = 'finanzas@demo-edan.mx' if i % 3 else 'admin1@demo-edan.mx'
+    actor = 'finanzas@demo.mx' if i % 3 else 'admin1@demo.mx'
     rid = f"(select id from payment_requests where invoice_number='{r['inv']}')"
     if r['fate'] == 'rechazar':
         f.append(as_user(actor) + f"select reject_request({rid}, {q(random.choice(REASONS))});\nreset role;")

@@ -166,7 +166,7 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 
 ## Probar
 
-Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial). El inicio de sesión sólo acepta correos con formato válido. Existe además una cuenta de administrador `admin1@demo-edan.mx` con contraseña débil **sólo para pruebas**: desactívala desde *Usuarios* antes de usar la plataforma con datos reales.
+Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial). El inicio de sesión sólo acepta correos con formato válido. Existe además una cuenta de administrador `admin1@demo.mx` con contraseña débil **sólo para pruebas**: desactívala desde *Usuarios* antes de usar la plataforma con datos reales.
 
 Datos actuales: la base tiene más de 100 solicitudes de prueba en todos los estatus, y **TI tiene el presupuesto agotado a propósito** (disponible $0.00) para mostrar el bloqueo. Para registrar una solicitud nueva usa Operaciones, Comercial o Administración.
 
