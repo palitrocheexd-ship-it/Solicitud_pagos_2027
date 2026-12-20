@@ -8,6 +8,20 @@ Aplicación web que reemplaza el Excel "Solicitud de pagos" + correo electrónic
 
 > **Nota sobre el stack.** El caso pide Next.js; se eligió Expo (React Native web), que permite reutilizar el mismo código en una app móvil más adelante. Toda la lógica de negocio vive en la base de datos, así que cambiar de frontend no requiere tocar reglas.
 
+## Qué pide el caso y dónde se cumple
+
+| Requisito del caso | Cómo se cumple |
+|---|---|
+| **1. Acceso por usuario**: inicio de sesión con usuario y contraseña; la cuenta queda asociada a un departamento | Supabase Auth con correo y contraseña. El administrador crea cada cuenta con rol y departamento; el colaborador no puede elegirlo ni cambiarlo. |
+| **2. Flujo digital y notificaciones**: formulario web, aviso a Finanzas, pago y comprobante para el solicitante | Formulario validado → aviso en tiempo real a Finanzas → aprobar / rechazar → pago con referencia y comprobante adjunto → aviso y descarga para el solicitante. |
+| **3. Dashboard presupuesto 2027**: el pago se refleja solo, Asignado vs. Ejercido vs. Disponible por departamento | Al confirmar el pago la solicitud cuenta como ejercido. Dashboard global y por departamento, desglose por partida y lista de solicitudes que afectan cada presupuesto. |
+| Dolores del Excel (validación, datos bancarios, trazabilidad, control por área) | Ver [Cómo resuelve los dolores del Excel](#cómo-resuelve-los-dolores-del-excel). |
+| TypeScript y Next.js | TypeScript estricto. En lugar de Next.js se usó Expo (ver nota arriba). |
+| Base de datos en la nube (Supabase recomendado) | Supabase. |
+| App publicada + repositorio público + accesos por perfil | https://solicitud-pagos-2027.vercel.app, este repositorio y accesos enviados por privado. |
+| Código limpio y que escale con el volumen | Ver [Escalabilidad](#seguridad) y la estructura por dominio. |
+| README: cómo se implementó, cómo funciona, cómo ejecutarlo y probarlo, qué se priorizó | Secciones *Arquitectura y decisiones*, *Cómo funciona*, *Ejecutar localmente*, *Probar* y *Qué prioricé*. |
+
 ## Cómo funciona
 
 | Perfil | Qué puede hacer |
@@ -35,7 +49,7 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 
 **Dashboard presupuestal:** KPIs globales, solicitudes por estatus (número y monto), tarjeta por departamento con *Ver desglose*, desglose por partida (ejercido y en trámite, con % del presupuesto) y la lista de cada solicitud que afecta el presupuesto (solicitante, proveedor, partida, monto, estatus, fecha de pago). Finanzas ve todos los departamentos; un colaborador ve el desglose de su propio departamento (sin datos bancarios) y sólo puede abrir sus propias solicitudes.
 
-**Presupuesto 2027:** `Disponible = Asignado − Ejercido (pagado)`. Las solicitudes en trámite (enviadas o aprobadas) se muestran como "En trámite" y se descuentan al validar una nueva solicitud, para que no se pueda comprometer más de lo asignado.
+**Presupuesto 2027:** `Disponible = Asignado − Ejercido (pagado) − En trámite (enviadas o aprobadas)`, es decir, lo que todavía se puede solicitar. La base rechaza cualquier solicitud que lo exceda; cuando llega a cero, el dashboard y el formulario lo marcan en rojo como *presupuesto agotado*. Rechazar o cancelar una solicitud libera su monto.
 
 ## Cómo resuelve los dolores del Excel
 
@@ -120,6 +134,7 @@ supabase/
   migrations/              # Esquema, lógica, RLS, storage, usuarios y auditoría (lo aplicado en el proyecto)
   functions/admin-users/   # Edge Function: gestión de usuarios y cambio de contraseña
   seed.sql                 # Departamentos, partidas y presupuesto 2027
+  tests/                   # Script de la prueba extensiva (100+ solicitudes y presupuesto agotado)
 ```
 
 ## Ejecutar localmente
@@ -153,9 +168,11 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 
 Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial). El inicio de sesión sólo acepta correos con formato válido. Existe además una cuenta de administrador `admin1@demo-edan.mx` con contraseña débil **sólo para pruebas**: desactívala desde *Usuarios* antes de usar la plataforma con datos reales.
 
-1. Entra como **colaborador de TI** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
+Datos actuales: la base tiene más de 100 solicitudes de prueba en todos los estatus, y **TI tiene el presupuesto agotado a propósito** (disponible $0.00) para mostrar el bloqueo. Para registrar una solicitud nueva usa Operaciones, Comercial o Administración.
+
+1. Entra como **colaborador de Operaciones** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
 2. Entra como **Finanzas** → el aviso aparece en *Avisos* y en la *Bandeja* (filtro "Enviadas"). Abre la solicitud → *Aprobar*. Luego captura la referencia, adjunta el comprobante → *Confirmar pago*.
-3. Revisa **Presupuesto**: TI muestra el monto como ejercido y su disponible baja.
-4. Vuelve como **colaborador de TI**: verás el aviso "fue pagada" y podrás descargar el comprobante. Un colaborador de **Comercial** no ve la solicitud de TI.
+3. Revisa el **Dashboard**: Operaciones muestra el monto como ejercido. Entra como colaborador de TI: su disponible es $0.00 y la base rechaza cualquier monto.
+4. Vuelve como **colaborador de Operaciones**: verás el aviso "fue pagada" y podrás descargar el comprobante. Un colaborador de **Comercial** no ve la solicitud de Operaciones.
 5. Entra como **administrador** → *Usuarios* → crea un colaborador. Copia la contraseña temporal, inicia sesión con ella en otra ventana privada: la app exigirá cambiarla. Revisa la *Bitácora de seguridad* (alta, cambio de contraseña, consultas de CLABE).
 6. Desactiva ese usuario: ya no podrá iniciar sesión.
