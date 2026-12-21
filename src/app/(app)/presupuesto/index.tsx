@@ -124,7 +124,7 @@ export default function BudgetDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm },
+  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm, marginBottom: space.sm },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.md },
   depts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   note: { color: colors.subtle, fontSize: 12, marginTop: space.lg },

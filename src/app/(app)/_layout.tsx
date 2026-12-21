@@ -32,7 +32,7 @@ function TopBar() {
   // Con iconos y textos, el menú completo necesita ~1180 px; debajo se usa el menú desplegable.
   const { width } = useResponsive();
   const isCompact = width < 1180;
-  const showName = width >= 1360;
+  const showName = width >= 1480;
   const [menuOpen, setMenuOpen] = useState(false);
   useNotificationsRealtime(profile?.id);
   const notifications = useNotifications(profile?.id);
@@ -151,7 +151,7 @@ function TopBar() {
       <Guilloche />
       <View style={styles.inner}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, flexShrink: 1 }}>
-          {brandMark}
+          <View style={{ flexShrink: 0, maxWidth: 240 }}>{brandMark}</View>
           <View style={styles.nav}>
             {items.map((item) => {
               const active = isActive(item.href);
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brand: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: -0.3, flexShrink: 1, maxWidth: 240 },
+  brand: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: -0.3, flexShrink: 1, minWidth: 60, maxWidth: 240 },
   nav: { flexDirection: 'row', gap: 2, flexWrap: 'wrap' },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, minHeight: 38, borderRadius: 10 },
   navItemActive: { backgroundColor: 'rgba(255,255,255,0.14)' },
