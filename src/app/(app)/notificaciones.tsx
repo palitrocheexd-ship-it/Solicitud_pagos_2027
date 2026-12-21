@@ -25,7 +25,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen>
-      <Title subtitle="Cambios de estatus de tus solicitudes y nuevas solicitudes por atender.">Avisos</Title>
+      <Title icon="bell" subtitle="Cambios de estatus de tus solicitudes y nuevas solicitudes por atender.">Avisos</Title>
       {q.isError ? <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} /> : null}
       {q.data && q.data.length === 0 ? (
         <Empty title="Sin avisos" message="Aquí verás las actualizaciones en tiempo real." />

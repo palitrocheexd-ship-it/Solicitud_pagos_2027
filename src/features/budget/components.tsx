@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon, type IconName } from '@/components/Icon';
 import { Button, Card, Chips, Empty, ErrorBox, Loading, ProgressBar, SectionLabel, StatusBadge } from '@/components/ui';
 import { STATUS_FILTERS } from '@/components/RequestList';
 import {
@@ -19,12 +20,19 @@ import { colors, space, statusMeta } from '@/theme';
 
 export const C = { exercised: colors.primary, committed: '#E0A33A' };
 
-export function Kpi({ label, value, tone }: { label: string; value: string; tone?: string }) {
+export function Kpi({ label, value, tone, icon }: { label: string; value: string; tone?: string; icon?: IconName }) {
   const { isPhone } = useResponsive();
   return (
     // Celular: 2 por fila; tablet/escritorio: 4 (o los que quepan).
     <Card style={isPhone ? { ...styles.kpi, ...styles.kpiPhone } : styles.kpi}>
-      <Text style={styles.kpiLabel}>{label}</Text>
+      <View style={styles.kpiHead}>
+        {icon ? (
+          <View style={[styles.kpiIcon, { backgroundColor: `${tone ?? colors.primary}1A` }]}>
+            <Icon name={icon} size={16} color={tone ?? colors.primary} />
+          </View>
+        ) : null}
+        <Text style={styles.kpiLabel}>{label}</Text>
+      </View>
       <Text
         style={[styles.kpiValue, tone ? { color: tone } : null, isPhone && { fontSize: 17 }]}
         adjustsFontSizeToFit
@@ -74,7 +82,10 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
     // Escritorio: 2 columnas; celular y tablet (o wide): a lo ancho.
     <Card style={isDesktop && !wide ? styles.dept : styles.deptFull}>
       <View style={styles.deptHeader}>
-        <Text style={styles.deptName}>{row.department_name}</Text>
+        <View style={styles.deptTitle}>
+          <Icon name="building" size={18} color={colors.primary} />
+          <Text style={styles.deptName}>{row.department_name}</Text>
+        </View>
         <Text style={styles.deptPct}>{usedPct.toFixed(1)}% ejercido</Text>
       </View>
       <ProgressBar
@@ -90,11 +101,14 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
         <Metric label="Disponible" value={formatMoney(free)} strong tone={exhausted ? colors.danger : colors.accent} />
       </View>
       <View style={styles.deptFootRow}>
-        <Text style={styles.deptFoot}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+        {exhausted ? <Icon name="alert" size={15} color={colors.danger} /> : null}
+        <Text style={[styles.deptFoot, exhausted && { color: colors.danger }]}>
           {row.paid_count} pago(s) registrados
-          {overCommitted ? ' · ⚠ lo comprometido supera el asignado' : exhausted ? ' · ⚠ Presupuesto agotado: no admite nuevas solicitudes' : ''}
+          {overCommitted ? ' · Lo comprometido supera el asignado' : exhausted ? ' · Presupuesto agotado: no admite nuevas solicitudes' : ''}
         </Text>
-        {onOpen ? <Button label="Ver desglose →" variant="ghost" compact onPress={onOpen} /> : null}
+        </View>
+        {onOpen ? <Button label="Ver desglose" icon="chart" variant="ghost" compact onPress={onOpen} /> : null}
       </View>
     </Card>
   );
@@ -115,7 +129,10 @@ export function StatusSummary({ departmentId, year }: { departmentId?: number; y
         const meta = statusMeta[s];
         return (
           <View key={s} style={[styles.statusCell, isPhone && styles.statusCellPhone, { backgroundColor: meta.bg }]}>
-            <Text style={[styles.statusLabel, { color: meta.fg }]}>{meta.label}</Text>
+            <View style={styles.statusHead}>
+              <Icon name={meta.icon} size={14} color={meta.fg} strokeWidth={2.2} />
+              <Text style={[styles.statusLabel, { color: meta.fg, flexShrink: 1 }]}>{meta.label}</Text>
+            </View>
             <Text style={[styles.statusCount, { color: meta.fg }]}>{r?.request_count ?? 0}</Text>
             <Text style={[styles.statusAmount, { color: meta.fg }]}>{formatMoney(r?.amount ?? 0)}</Text>
           </View>
@@ -152,7 +169,7 @@ export function BreakdownList({
   return (
     <Card style={{ padding: 0 }}>
       <View style={styles.breakHeader}>
-        <SectionLabel>Desglose por cuenta presupuestal</SectionLabel>
+        <SectionLabel icon="layers">Desglose por cuenta presupuestal</SectionLabel>
         <Chips
           options={[
             { value: 'mov', label: 'Con movimientos' },
@@ -254,7 +271,7 @@ export function DepartmentRequests({
                 disabled={!clickable}
                 accessibilityRole={clickable ? 'link' : undefined}
                 onPress={() => router.push(`/solicitudes/${r.id}`)}
-                style={({ pressed }) => [styles.reqRow, i > 0 && styles.divider, pressed && clickable && { backgroundColor: '#F8F6F2' }]}
+                style={({ pressed }) => [styles.reqRow, i > 0 && styles.divider, pressed && clickable && { backgroundColor: '#F1F5FA' }]}
               >
                 <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: isPhone ? 180 : 260, minWidth: 0, gap: 2 }}>
                   <Text style={styles.reqMeta}>
@@ -288,13 +305,17 @@ export function DepartmentRequests({
 }
 
 const styles = StyleSheet.create({
+  kpiHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 6 },
+  kpiIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  statusHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  deptTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
   kpi: { flexBasis: 200, flexGrow: 1, flexShrink: 1, marginBottom: 0 },
   kpiPhone: { flexBasis: '46%', minWidth: 0 },
-  kpiLabel: { color: colors.muted, fontSize: 13 },
+  kpiLabel: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   kpiValue: { color: colors.ink, fontSize: 22, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   dept: { flexBasis: 0, flexGrow: 1, minWidth: 420, marginBottom: 0 },
   deptFull: { width: '100%', marginBottom: 0 },
-  deptHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.md },
+  deptHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.md },
   deptName: { fontSize: 18, fontWeight: '700', color: colors.ink },
   deptPct: { color: colors.muted, fontSize: 13 },
   deptGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },

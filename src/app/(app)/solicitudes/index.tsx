@@ -15,8 +15,8 @@ export default function MyRequestsScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
-        <Title subtitle={`Departamento: ${profile?.departments?.name ?? 'sin asignar'}`}>Mis solicitudes</Title>
-        <Button label="+ Nueva solicitud" onPress={goNew} />
+        <Title icon="file" subtitle={`Departamento: ${profile?.departments?.name ?? 'sin asignar'}`}>Mis solicitudes</Title>
+        <Button icon="plus" label="Nueva solicitud" onPress={goNew} />
       </View>
       <RequestList
         scope="mine"

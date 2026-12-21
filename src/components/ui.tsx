@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,6 +10,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { Icon, type IconName } from '@/components/Icon';
 import { useResponsive } from '@/lib/responsive';
 import { colors, radius, space, statusMeta } from '@/theme';
 import type { Database } from '@/types/database';
@@ -27,14 +28,21 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   );
 }
 
-export function Title({ children, subtitle }: { children: ReactNode; subtitle?: string }) {
+export function Title({ children, subtitle, icon }: { children: ReactNode; subtitle?: string; icon?: IconName }) {
   const { isPhone } = useResponsive();
   return (
-    <View style={{ marginBottom: space.lg, flexShrink: 1 }}>
-      <Text style={[styles.title, isPhone && { fontSize: 22 }]} accessibilityRole="header">
-        {children}
-      </Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    <View style={styles.titleRow}>
+      {icon ? (
+        <View style={[styles.titleIcon, isPhone && styles.titleIconPhone]}>
+          <Icon name={icon} size={isPhone ? 20 : 22} color="#fff" />
+        </View>
+      ) : null}
+      <View style={{ flexShrink: 1 }}>
+        <Text style={[styles.title, isPhone && { fontSize: 22 }]} accessibilityRole="header">
+          {children}
+        </Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      </View>
     </View>
   );
 }
@@ -44,8 +52,15 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[styles.card, isPhone && { padding: space.md }, style]}>{children}</View>;
 }
 
-export function SectionLabel({ children }: { children: ReactNode }) {
-  return <Text style={styles.sectionLabel}>{children}</Text>;
+export function SectionLabel({ children, icon }: { children: ReactNode; icon?: IconName }) {
+  return (
+    <View style={styles.sectionRow}>
+      {icon ? <Icon name={icon} size={16} color={colors.primary} /> : <View style={styles.sectionTick} />}
+      <Text style={styles.sectionLabel} accessibilityRole="header">
+        {children}
+      </Text>
+    </View>
+  );
 }
 
 type ButtonProps = {
@@ -55,9 +70,12 @@ type ButtonProps = {
   loading?: boolean;
   disabled?: boolean;
   compact?: boolean;
+  icon?: IconName;
 };
 
-export function Button({ label, onPress, variant = 'primary', loading, disabled, compact }: ButtonProps) {
+const BUTTON_INK = { primary: '#fff', secondary: colors.ink, danger: '#fff', ghost: colors.primary } as const;
+
+export function Button({ label, onPress, variant = 'primary', loading, disabled, compact, icon }: ButtonProps) {
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -76,27 +94,48 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled,
       {loading ? (
         <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#fff' : colors.primary} />
       ) : (
-        <Text style={[styles.btnText, styles[`btnText_${variant}`]]}>{label}</Text>
+        <View style={styles.btnInner}>
+          {icon ? <Icon name={icon} size={compact ? 16 : 18} color={BUTTON_INK[variant]} /> : null}
+          <Text style={[styles.btnText, compact && { fontSize: 14 }, styles[`btnText_${variant}`]]}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );
 }
 
-type FieldProps = TextInputProps & { label: string; error?: string; hint?: string; required?: boolean };
+type FieldProps = TextInputProps & { label: string; error?: string; hint?: string; required?: boolean; icon?: IconName };
 
-export function Field({ label, error, hint, required, style, ...props }: FieldProps) {
+export function Field({ label, error, hint, required, style, icon, onFocus, onBlur, ...props }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+  const frame = [styles.input, focused && styles.inputFocus, !!error && styles.inputError];
+  const input = (
+    <TextInput
+      placeholderTextColor={colors.subtle}
+      accessibilityLabel={label}
+      onFocus={(e) => (setFocused(true), onFocus?.(e))}
+      onBlur={(e) => (setFocused(false), onBlur?.(e))}
+      style={
+        icon
+          ? [styles.inputBare, style]
+          : [...frame, props.multiline && { minHeight: 80, textAlignVertical: 'top' as const }, style]
+      }
+      {...props}
+    />
+  );
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>
         {label}
         {required ? <Text style={{ color: colors.danger }}> *</Text> : null}
       </Text>
-      <TextInput
-        placeholderTextColor={colors.subtle}
-        accessibilityLabel={label}
-        style={[styles.input, !!error && styles.inputError, props.multiline && { minHeight: 80, textAlignVertical: 'top' }, style]}
-        {...props}
-      />
+      {icon ? (
+        <View style={[...frame, styles.inputWithIcon]}>
+          <Icon name={icon} size={18} color={focused ? colors.signal : colors.subtle} />
+          {input}
+        </View>
+      ) : (
+        input
+      )}
       {error ? (
         <Text style={styles.errorText} accessibilityLiveRegion="polite">
           {error}
@@ -162,10 +201,10 @@ export function MultiChips<T extends string | number>({
             accessibilityState={{ checked: active, disabled: !!disabled }}
             style={[styles.chip, active && styles.chipActive, disabled && { opacity: 0.5 }]}
           >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>
-              {active ? '✓ ' : ''}
-              {o.label}
-            </Text>
+            <View style={styles.chipInner}>
+              {active ? <Icon name="check" size={14} color="#fff" strokeWidth={2.4} /> : null}
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -197,6 +236,7 @@ export function StatusBadge({ status }: { status: Database['public']['Enums']['r
   const m = statusMeta[status];
   return (
     <View style={[styles.badge, { backgroundColor: m.bg }]}>
+      <Icon name={m.icon} size={13} color={m.fg} strokeWidth={2.2} />
       <Text style={[styles.badgeText, { color: m.fg }]}>{m.label}</Text>
     </View>
   );
@@ -223,17 +263,21 @@ export function Loading() {
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.errorBox}>
-      <Text style={{ color: colors.danger, flex: 1 }}>{message}</Text>
+      <Icon name="alert" size={18} color={colors.danger} />
+      <Text style={{ color: colors.danger, flex: 1, minWidth: 160 }}>{message}</Text>
       {onRetry ? <Button label="Reintentar" variant="ghost" compact onPress={onRetry} /> : null}
     </View>
   );
 }
 
-export function Empty({ title, message, action }: { title: string; message?: string; action?: ReactNode }) {
+export function Empty({ title, message, action, icon = 'inbox' }: { title: string; message?: string; action?: ReactNode; icon?: IconName }) {
   return (
     <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
-      <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink }}>{title}</Text>
-      {message ? <Text style={[styles.subtitle, { textAlign: 'center', marginTop: space.xs }]}>{message}</Text> : null}
+      <View style={styles.emptyIcon}>
+        <Icon name={icon} size={26} color={colors.primary} />
+      </View>
+      <Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink }}>{title}</Text>
+      {message ? <Text style={[styles.subtitle, { textAlign: 'center', marginTop: space.xs, maxWidth: 440 }]}>{message}</Text> : null}
       {action ? <View style={{ marginTop: space.lg }}>{action}</View> : null}
     </Card>
   );
@@ -252,26 +296,34 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   screenContent: { padding: space.lg, paddingBottom: space.xxl * 2 },
   screenContentPhone: { padding: space.md, paddingBottom: space.xxl * 2 },
-  screenInner: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
-  title: { fontSize: 26, fontWeight: '700', color: colors.ink, letterSpacing: -0.3 },
-  subtitle: { fontSize: 14, color: colors.muted, marginTop: 2 },
+  screenInner: { width: '100%', maxWidth: 1120, alignSelf: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg, flexShrink: 1 },
+  titleIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: colors.signal,
+  },
+  titleIconPhone: { width: 40, height: 40, borderRadius: 12 },
+  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.6 },
+  subtitle: { fontSize: 14, color: colors.muted, marginTop: 2, lineHeight: 20 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.borderStrong,
     padding: space.lg,
     marginBottom: space.md,
   },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: space.sm,
-    marginTop: space.sm,
-  },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm, marginTop: space.md },
+  sectionTick: { width: 14, height: 3, borderRadius: 2, backgroundColor: colors.signal },
+  sectionLabel: { fontSize: 15, fontWeight: '700', color: colors.primary, letterSpacing: -0.1 },
   btn: {
     minHeight: 44,
     paddingHorizontal: space.lg,
@@ -281,9 +333,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  btnCompact: { minHeight: 34, paddingHorizontal: space.md },
-  btn_primary: { backgroundColor: colors.primary },
-  btn_secondary: { backgroundColor: colors.surface, borderColor: colors.border },
+  btnCompact: { minHeight: 36, paddingHorizontal: space.md },
+  btnInner: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  btn_primary: { backgroundColor: colors.primary, borderBottomWidth: 2, borderBottomColor: colors.primaryDeep },
+  btn_secondary: { backgroundColor: colors.surface, borderColor: colors.borderStrong },
   btn_danger: { backgroundColor: colors.danger },
   btn_ghost: { backgroundColor: 'transparent' },
   btnText: { fontSize: 15, fontWeight: '600' },
@@ -304,8 +357,11 @@ const styles = StyleSheet.create({
     // 16 px evita que Safari en iPhone haga zoom al enfocar el campo.
     fontSize: 16,
     color: colors.ink,
-    backgroundColor: '#FCFBF9',
+    backgroundColor: colors.surfaceAlt,
   },
+  inputFocus: { borderColor: colors.signal, backgroundColor: colors.surface },
+  inputWithIcon: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 0 },
+  inputBare: { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: 10, minHeight: 42, borderWidth: 0 },
   inputError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: 12, marginTop: space.xs },
   hint: { color: colors.subtle, fontSize: 12, marginTop: space.xs },
@@ -321,17 +377,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipInner: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipText: { color: colors.ink, fontSize: 13 },
   chipTextActive: { color: '#fff', fontWeight: '600' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 44 },
-  toggleTrack: { width: 44, height: 26, borderRadius: 13, backgroundColor: '#D6D1C8', padding: 3, justifyContent: 'center' },
+  toggleTrack: { width: 44, height: 26, borderRadius: 13, backgroundColor: '#C9D3DE', padding: 3, justifyContent: 'center' },
   toggleTrackOn: { backgroundColor: colors.accent },
   toggleKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
   toggleKnobOn: { alignSelf: 'flex-end' },
   toggleLabel: { color: colors.ink, fontSize: 14, fontWeight: '600' },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space.md,
+  },
   badgeText: { fontSize: 12, fontWeight: '700' },
-  progress: { flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: '#ECE8E1' },
+  progress: { flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: '#E2E8EF' },
   center: { padding: space.xxl, alignItems: 'center', justifyContent: 'center' },
   errorBox: {
     flexDirection: 'row',

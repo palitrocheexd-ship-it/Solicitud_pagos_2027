@@ -29,10 +29,10 @@ export default function DepartmentBudgetScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm }}>
-        <Title subtitle={`Ejercicio ${year}: qué se ha solicitado y qué se ha tomado del presupuesto.`}>
+        <Title icon="building" subtitle={`Ejercicio ${year}: qué se ha solicitado y qué se ha tomado del presupuesto.`}>
           {row ? `Desglose · ${row.department_name}` : 'Desglose'}
         </Title>
-        <Button label="← Dashboard" variant="secondary" compact onPress={() => router.push('/presupuesto')} />
+        <Button icon="arrowLeft" label="Dashboard" variant="secondary" compact onPress={() => router.push('/presupuesto')} />
       </View>
       {q.isError ? <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} /> : null}
       {!row ? (

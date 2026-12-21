@@ -1,11 +1,21 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon, type IconName } from '@/components/Icon';
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, StatusBadge } from '@/components/ui';
 import { useRequestList, type RequestStatus } from '@/features/requests/api';
 import { formatDate, formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase';
-import { colors, space } from '@/theme';
+import { colors, space, statusMeta } from '@/theme';
+
+function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <View style={styles.metaItem}>
+      <Icon name={icon} size={13} color={colors.subtle} />
+      <Text style={styles.meta}>{children}</Text>
+    </View>
+  );
+}
 
 export const STATUS_FILTERS: { value: RequestStatus | 'todas'; label: string }[] = [
   { value: 'todas', label: 'Todas' },
@@ -40,7 +50,7 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
     <View>
       {scope === 'all' ? (
         <View style={{ maxWidth: 420 }}>
-          <Field label="Buscar por solicitante" value={searchInput} onChangeText={setSearchInput} placeholder="Nombre del colaborador" />
+          <Field icon="search" label="Buscar por solicitante" value={searchInput} onChangeText={setSearchInput} placeholder="Nombre del colaborador" />
         </View>
       ) : null}
       <View style={{ marginBottom: space.md }}>
@@ -57,29 +67,43 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
           action={emptyAction}
         />
       ) : (
-        <Card style={{ padding: 0 }}>
+        <Card style={{ padding: 0, overflow: 'hidden' }}>
           {items.map((r, i) => (
             <Pressable
               key={r.id}
               accessibilityRole="link"
               onPress={() => router.push(`/solicitudes/${r.id}`)}
-              style={({ pressed }) => [styles.item, i > 0 && styles.divider, pressed && { backgroundColor: '#F8F6F2' }]}
+              style={({ pressed }) => [styles.item, i > 0 && styles.divider, pressed && { backgroundColor: '#F1F5FA' }]}
             >
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={styles.meta}>
-                    #{r.folio} · {formatDate(r.created_at)} · Factura {r.invoice_number}
-                  </Text>
-                  {scope === 'all' ? (
-                    <Text style={styles.requester} numberOfLines={1}>
-                      Solicitó: {r.profiles?.full_name ?? '—'} · {r.departments?.name ?? ''}
-                    </Text>
-                  ) : null}
+                <View style={[styles.stripe, { backgroundColor: statusMeta[r.status].fg }]} />
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <View style={styles.metaRow}>
+                    <Text style={styles.folio}>#{r.folio}</Text>
+                    <Meta icon="calendar">{formatDate(r.created_at)}</Meta>
+                    <Meta icon="receipt">Factura {r.invoice_number}</Meta>
+                  </View>
                   <Text style={styles.supplier} numberOfLines={1}>
                     {r.supplier_name}
                   </Text>
                   <Text style={styles.concept} numberOfLines={1}>
                     {r.concept}
                   </Text>
+                  {scope === 'all' ? (
+                    <View style={styles.requesterRow}>
+                      <Icon name="user" size={13} color={colors.primary} />
+                      <Text style={styles.requester} numberOfLines={1}>
+                        {r.profiles?.full_name ?? '—'}
+                      </Text>
+                      {r.departments?.name ? (
+                        <>
+                          <Icon name="building" size={13} color={colors.primary} />
+                          <Text style={styles.requester} numberOfLines={1}>
+                            {r.departments.name}
+                          </Text>
+                        </>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <Text style={styles.amount}>{formatMoney(r.total)}</Text>
@@ -102,11 +126,16 @@ export function RequestList({ scope, userId, status, onStatusChange, emptyAction
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: 'row', gap: space.md, padding: space.lg, alignItems: 'center', minHeight: 44 },
+  item: { flexDirection: 'row', gap: space.md, paddingVertical: 14, paddingRight: space.lg, paddingLeft: space.lg + 4, alignItems: 'center', minHeight: 44 },
+  stripe: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: 2 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  folio: { color: colors.primary, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   meta: { color: colors.subtle, fontSize: 12 },
-  requester: { color: colors.primary, fontSize: 13, fontWeight: '600' },
-  supplier: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  requesterRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, flexWrap: 'wrap' },
+  requester: { color: colors.primary, fontSize: 13, fontWeight: '600', marginRight: 6 },
+  supplier: { color: colors.ink, fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   concept: { color: colors.muted, fontSize: 13 },
-  amount: { color: colors.ink, fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  amount: { color: colors.ink, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
 });

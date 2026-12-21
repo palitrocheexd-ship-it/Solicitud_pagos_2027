@@ -131,9 +131,9 @@ export default function SetupScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  card: { width: '100%', maxWidth: 480, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl },
-  kicker: { color: colors.accent, fontWeight: '700', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
-  title: { fontSize: 26, fontWeight: '700', color: colors.ink, marginTop: space.xs },
+  page: { flexGrow: 1, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', padding: space.lg },
+  card: { width: '100%', maxWidth: 480, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl, borderTopWidth: 4, borderTopColor: colors.signal },
+  kicker: { color: colors.signal, fontWeight: '700', fontSize: 14 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6, color: colors.ink, marginTop: space.xs },
   subtitle: { color: colors.muted, marginTop: space.xs },
 });

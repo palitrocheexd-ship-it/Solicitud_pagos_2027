@@ -58,7 +58,7 @@ export function DateField({ label, value, onChange, error, required, min, max }:
           padding: '10px 12px',
           borderRadius: radius.md,
           border: `1px solid ${error ? colors.danger : colors.border}`,
-          backgroundColor: '#FCFBF9',
+          backgroundColor: '#F6F8FB',
           color: value ? colors.ink : colors.subtle,
         },
       })}

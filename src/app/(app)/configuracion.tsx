@@ -82,7 +82,7 @@ function CompanyTab() {
 
   return (
     <Card>
-      <SectionLabel>Datos de la empresa</SectionLabel>
+      <SectionLabel icon="building">Datos de la empresa</SectionLabel>
       {error ? <ErrorBox message={error} /> : null}
       <View style={styles.grid}>
         <Field label="Nombre de la empresa" required value={name} onChangeText={setName} maxLength={120} />
@@ -103,7 +103,7 @@ function CompanyTab() {
         />
       </View>
 
-      <SectionLabel>Aprobación por montos</SectionLabel>
+      <SectionLabel icon="pen">Aprobación por montos</SectionLabel>
       <Toggle
         label="Requerir segunda autorización para montos grandes"
         value={secondApproval}
@@ -124,7 +124,7 @@ function CompanyTab() {
         </View>
       ) : null}
 
-      <SectionLabel>Avisos por correo</SectionLabel>
+      <SectionLabel icon="mail">Avisos por correo</SectionLabel>
       <Toggle
         label="Enviar también por correo cada aviso de la plataforma"
         value={email}
@@ -143,7 +143,7 @@ function CompanyTab() {
         />
       </View>
 
-      <Button label="Guardar configuración" onPress={save} loading={update.isPending} />
+      <Button icon="check" label="Guardar configuración" onPress={save} loading={update.isPending} />
       {saved ? <Text style={styles.saved}>Configuración guardada.</Text> : null}
     </Card>
   );
@@ -239,13 +239,13 @@ function DepartmentsTab() {
   return (
     <>
       <Card>
-        <SectionLabel>Nueva área</SectionLabel>
+        <SectionLabel icon="building">Nueva área</SectionLabel>
         {error ? <ErrorBox message={error} /> : null}
         <View style={styles.inline}>
           <View style={{ flexGrow: 1, flexBasis: 240 }}>
             <Field label="Nombre" required value={name} onChangeText={setName} placeholder="Ej. Recursos Humanos" maxLength={80} />
           </View>
-          <Button label="Agregar área" onPress={add} loading={saveDepartment.isPending} />
+          <Button icon="plus" label="Agregar área" onPress={add} loading={saveDepartment.isPending} />
         </View>
       </Card>
       {departments.isPending ? (
@@ -357,7 +357,7 @@ function ItemsTab() {
   return (
     <>
       <Card>
-        <SectionLabel>Nueva cuenta presupuestal</SectionLabel>
+        <SectionLabel icon="layers">Nueva cuenta presupuestal</SectionLabel>
         <ItemForm departments={departments.data ?? []} initialDepartments={[]} onDone={() => undefined} />
       </Card>
       {(items.data ?? []).length === 0 ? (
@@ -530,7 +530,7 @@ function BudgetsTab() {
   return (
     <>
       <Card>
-        <SectionLabel>Ejercicio</SectionLabel>
+        <SectionLabel icon="calendar">Ejercicio</SectionLabel>
         <Chips options={years.map((v) => ({ value: v, label: v === current ? `${v} (vigente)` : String(v) }))} value={y} onChange={setYear} />
         <Text style={[styles.rowMeta, { marginTop: space.md }]}>
           Total asignado {y}: <Text style={{ fontWeight: '700', color: colors.ink }}>{formatMoney(total)}</Text>. El ejercicio vigente se cambia en la
@@ -538,7 +538,7 @@ function BudgetsTab() {
         </Text>
         {canCopy ? (
           <View style={{ marginTop: space.md }}>
-            <Button label={`Copiar montos de ${y - 1}`} variant="secondary" compact loading={copying} onPress={copyPrevious} />
+            <Button icon="copy" label={`Copiar montos de ${y - 1}`} variant="secondary" compact loading={copying} onPress={copyPrevious} />
           </View>
         ) : null}
       </Card>
@@ -567,7 +567,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <Title subtitle="Datos de la empresa, áreas, cuentas presupuestales y presupuestos por ejercicio. Cada cambio queda en la bitácora.">
+      <Title icon="sliders" subtitle="Datos de la empresa, áreas, cuentas presupuestales y presupuestos por ejercicio. Cada cambio queda en la bitácora.">
         Configuración
       </Title>
       <View style={{ marginBottom: space.md }}>

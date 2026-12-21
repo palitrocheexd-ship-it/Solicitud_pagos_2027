@@ -131,7 +131,7 @@ export default function NewRequestScreen() {
 
   return (
     <Screen>
-      <Title subtitle={`Se registrará a nombre de ${profile?.full_name ?? ''} · ${profile?.departments?.name ?? ''}`}>
+      <Title icon="plus" subtitle={`Se registrará a nombre de ${profile?.full_name ?? ''} · ${profile?.departments?.name ?? ''}`}>
         Nueva solicitud de pago
       </Title>
 
@@ -155,7 +155,7 @@ export default function NewRequestScreen() {
       ) : null}
 
       <Card>
-        <SectionLabel>Factura</SectionLabel>
+        <SectionLabel icon="receipt">Factura</SectionLabel>
         <View style={styles.grid}>
           <Field label="No. de factura" required value={values.invoiceNumber} onChangeText={(t) => set('invoiceNumber', sanitizeInvoice(t))} error={errors.invoiceNumber} placeholder="Ej. A-1234 o UUID del CFDI" autoCapitalize="characters" hint="Letras, números, guion y diagonal." maxLength={40} />
           <DateField label="Fecha de factura" required value={values.invoiceDate} onChange={(v) => set('invoiceDate', v)} error={errors.invoiceDate} min="2020-01-01" max={maxDate} />
@@ -177,13 +177,13 @@ export default function NewRequestScreen() {
         <View style={{ height: space.lg }} />
         <Text style={styles.fieldLabel}>Factura (PDF/XML/imagen, máx. 10 MB)</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
-          <Button label={invoiceFile ? 'Cambiar archivo' : 'Adjuntar factura'} variant="secondary" compact onPress={chooseFile} />
+          <Button icon="paperclip" label={invoiceFile ? 'Cambiar archivo' : 'Adjuntar factura'} variant="secondary" compact onPress={chooseFile} />
           {invoiceFile ? <Text style={{ color: colors.muted }}>{invoiceFile.name}</Text> : null}
         </View>
       </Card>
 
       <Card>
-        <SectionLabel>Importe</SectionLabel>
+        <SectionLabel icon="wallet">Importe</SectionLabel>
         <View style={styles.grid}>
           <Field label="Subtotal" required value={values.subtotal} onChangeText={(t) => set('subtotal', sanitizeAmount(t))} error={errors.subtotal} placeholder="0.00" inputMode="decimal" keyboardType="decimal-pad" />
           {withIva ? (
@@ -205,7 +205,7 @@ export default function NewRequestScreen() {
       </Card>
 
       <Card>
-        <SectionLabel>Datos bancarios del beneficiario</SectionLabel>
+        <SectionLabel icon="banknote">Datos bancarios del beneficiario</SectionLabel>
         <Chips
           options={[
             { value: 'transferencia', label: 'Transferencia (CLABE)' },
@@ -243,7 +243,7 @@ export default function NewRequestScreen() {
           <Button label="Cancelar" variant="secondary" onPress={() => router.back()} />
         </View>
         <View style={{ flexGrow: 1, flexBasis: 180, maxWidth: 260 }}>
-          <Button label="Enviar a Finanzas" onPress={submit} loading={create.isPending} />
+          <Button icon="send" label="Enviar a Finanzas" onPress={submit} loading={create.isPending} />
         </View>
       </View>
     </Screen>

@@ -68,7 +68,7 @@ function CreateUser({ onCreated }: { onCreated: (email: string, password: string
 
   return (
     <Card>
-      <SectionLabel>Nuevo usuario</SectionLabel>
+      <SectionLabel icon="user">Nuevo usuario</SectionLabel>
       {error ? <ErrorBox message={error} /> : null}
       <View style={styles.grid}>
         <Field label="Nombre completo" required value={fullName} onChangeText={setFullName} />
@@ -79,7 +79,7 @@ function CreateUser({ onCreated }: { onCreated: (email: string, password: string
       <Text style={[styles.label, { marginTop: space.md }]}>Departamento{role === 'solicitante' ? ' *' : ''}</Text>
       <Chips options={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name }))} value={departmentId} onChange={setDepartmentId} />
       <View style={{ height: space.lg }} />
-      <Button label="Crear usuario" onPress={submit} loading={create.isPending} />
+      <Button icon="plus" label="Crear usuario" onPress={submit} loading={create.isPending} />
     </Card>
   );
 }
@@ -218,7 +218,7 @@ export default function UsersScreen() {
 
   return (
     <Screen>
-      <Title subtitle="Alta de usuarios, roles, departamentos, accesos y bitácora de seguridad.">Usuarios y seguridad</Title>
+      <Title icon="users" subtitle="Alta de usuarios, roles, departamentos, accesos y bitácora de seguridad.">Usuarios y seguridad</Title>
       <View style={{ marginBottom: space.md }}>
         <Chips
           options={[

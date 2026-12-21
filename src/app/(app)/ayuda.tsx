@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Markdown, sectionTitles } from '@/components/Markdown';
-import { Card, Chips } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Card, Chips, Title } from '@/components/ui';
 import { MANUALS, type ManualKey } from '@/content/manuals';
 import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
@@ -37,14 +38,17 @@ export default function HelpScreen() {
   return (
     <ScrollView ref={scroll} style={styles.screen} contentContainerStyle={[styles.content, isPhone && { padding: space.md }]}>
       <View style={styles.inner} onLayout={(e) => (offsets.current.inner = e.nativeEvent.layout.y)}>
-        <Text style={styles.title} accessibilityRole="header">
+        <Title icon="book" subtitle="Consulta cómo usar la plataforma y qué incluye el servicio.">
           Ayuda
-        </Text>
+        </Title>
         <View style={{ marginBottom: space.md }}>
           <Chips options={TABS} value={tab} onChange={changeTab} />
         </View>
         <Card>
-          <Text style={styles.indexLabel}>Contenido</Text>
+          <View style={styles.indexHead}>
+            <Icon name="menu" size={16} color={colors.primary} />
+            <Text style={styles.indexLabel}>Contenido</Text>
+          </View>
           <View style={styles.index}>
             {sections.map((s) => (
               <Text key={s} style={styles.indexItem} onPress={() => goTo(s)} accessibilityRole="link">
@@ -70,8 +74,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingBottom: space.xxl },
   inner: { width: '100%', maxWidth: 900, alignSelf: 'center' },
-  title: { fontSize: 26, fontWeight: '700', color: colors.ink, marginBottom: space.md },
-  indexLabel: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginBottom: space.sm },
+  indexHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
+  indexLabel: { fontSize: 15, fontWeight: '700', color: colors.primary },
   index: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
   indexItem: { color: colors.primary, fontWeight: '600', fontSize: 14, paddingVertical: 4 },
   foot: { color: colors.subtle, fontSize: 12, textAlign: 'center', marginTop: space.md },

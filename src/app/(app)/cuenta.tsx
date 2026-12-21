@@ -15,9 +15,9 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Title subtitle="Datos de tu cuenta y seguridad.">Mi cuenta</Title>
+      <Title icon="user" subtitle="Datos de tu cuenta y seguridad.">Mi cuenta</Title>
       <Card>
-        <SectionLabel>Perfil</SectionLabel>
+        <SectionLabel icon="user">Perfil</SectionLabel>
         <Row label="Nombre" value={profile.full_name} />
         <Row label="Correo" value={profile.email} />
         <Row label="Rol" value={ROLE_LABEL[profile.role]} />
@@ -29,7 +29,7 @@ export default function AccountScreen() {
         </Text>
       </Card>
       <Card style={{ maxWidth: 520 }}>
-        <SectionLabel>Cambiar contraseña</SectionLabel>
+        <SectionLabel icon="lock">Cambiar contraseña</SectionLabel>
         {saved ? <Text style={{ color: colors.accent, marginBottom: space.md }}>Contraseña actualizada.</Text> : null}
         <ChangePasswordForm email={profile.email} onDone={() => setSaved(true)} />
       </Card>

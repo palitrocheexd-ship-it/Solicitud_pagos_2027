@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Guilloche } from '@/components/Guilloche';
+import { Icon } from '@/components/Icon';
 import { Button, ErrorBox, Field } from '@/components/ui';
 import { EMAIL_RE, useAuth } from '@/features/auth/AuthProvider';
 import { useBranding } from '@/features/settings/api';
@@ -66,16 +68,30 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Guilloche opacity={0.12} />
+      <View style={styles.brandRow}>
+        <View style={styles.brandMark}>
+          <Icon name="receipt" size={22} color="#fff" />
+        </View>
+        <View style={{ flexShrink: 1 }}>
+          <Text style={styles.brand} numberOfLines={1}>
+            {branding.data?.company_name ?? ' '}
+          </Text>
+          <Text style={styles.brandSub}>Control de pagos y presupuesto</Text>
+        </View>
+      </View>
       <View style={styles.card}>
-        <Text style={styles.kicker}>{branding.data?.company_name ?? ' '}</Text>
         <Text style={styles.title} accessibilityRole="header">
           Inicio de sesión
         </Text>
-        <Text style={styles.subtitle}>Plataforma de solicitudes de pago. Usa la cuenta que te asignó el administrador.</Text>
+        <Text style={styles.subtitle}>Usa la cuenta que te asignó el administrador de tu empresa.</Text>
         <View style={{ height: space.xl }} />
         {needsSetup ? (
           <View style={styles.info}>
-            <Text style={{ color: colors.primary, fontWeight: '700' }}>Instalación nueva</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Icon name="info" size={18} color={colors.primary} />
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>Instalación nueva</Text>
+            </View>
             <Text style={{ color: colors.primary, marginVertical: space.sm }}>
               Aún no hay administrador. Configura la empresa y crea la primera cuenta con el código de instalación.
             </Text>
@@ -89,6 +105,7 @@ export default function LoginScreen() {
         ) : null}
         {error ? <ErrorBox message={error} /> : null}
         <Field
+          icon="mail"
           label="Correo"
           value={email}
           onChangeText={setEmail}
@@ -100,6 +117,7 @@ export default function LoginScreen() {
           maxLength={254}
         />
         <Field
+          icon="lock"
           label="Contraseña"
           value={password}
           onChangeText={setPassword}
@@ -109,7 +127,13 @@ export default function LoginScreen() {
           returnKeyType="go"
           maxLength={72}
         />
-        <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: showPassword }}>
+        <Pressable
+          onPress={() => setShowPassword((v) => !v)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: showPassword }}
+          style={styles.linkRow}
+        >
+          <Icon name="eye" size={16} color={colors.primary} />
           <Text style={styles.link}>{showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}</Text>
         </Pressable>
         <View style={{ height: space.md }} />
@@ -128,12 +152,24 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  card: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl },
-  kicker: { color: colors.accent, fontWeight: '700', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
-  title: { fontSize: 28, fontWeight: '700', color: colors.ink, marginTop: space.xs },
+  page: { flex: 1, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', padding: space.lg, overflow: 'hidden' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, width: '100%', maxWidth: 440, marginBottom: space.lg },
+  brandMark: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.signal, alignItems: 'center', justifyContent: 'center' },
+  brand: { color: '#fff', fontWeight: '800', fontSize: 20, letterSpacing: -0.4 },
+  brandSub: { color: 'rgba(255,255,255,0.7)', fontSize: 13 },
+  card: {
+    width: '100%',
+    maxWidth: 440,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.xl,
+    borderTopWidth: 4,
+    borderTopColor: colors.signal,
+  },
+  title: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.6 },
   subtitle: { color: colors.muted, marginTop: space.xs },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
   link: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   help: { color: colors.subtle, fontSize: 12, marginTop: space.lg, textAlign: 'center' },
-  info: { backgroundColor: '#E4ECF5', borderRadius: radius.md, padding: space.md, marginBottom: space.md },
+  info: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
 });

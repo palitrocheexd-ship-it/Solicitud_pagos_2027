@@ -35,8 +35,8 @@ export default function FinanceInboxScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm }}>
-        <Title subtitle="Revisa, aprueba o rechaza solicitudes y registra los pagos con su comprobante.">Bandeja de Finanzas</Title>
-        <Button label="Exportar a Excel" variant="secondary" compact loading={exporting} onPress={doExport} />
+        <Title icon="inbox" subtitle="Revisa, aprueba o rechaza solicitudes y registra los pagos con su comprobante.">Bandeja de Finanzas</Title>
+        <Button icon="download" label="Exportar a Excel" variant="secondary" compact loading={exporting} onPress={doExport} />
       </View>
       <RequestList scope="all" status={status} onStatusChange={setStatus} />
     </Screen>

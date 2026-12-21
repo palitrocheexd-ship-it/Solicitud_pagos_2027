@@ -39,7 +39,7 @@ export default function RequestDetailScreen() {
 
   const requesterCard = (
     <Card style={styles.requesterCard}>
-            <SectionLabel>Solicitante</SectionLabel>
+            <SectionLabel icon="user">Solicitante</SectionLabel>
             <Text style={styles.requesterName}>{r.requester?.full_name ?? '—'}</Text>
             <Text style={styles.requesterMeta}>
               {r.requester?.email ?? ''} · {r.requester?.departments?.name ?? r.departments?.name ?? ''}
@@ -65,7 +65,7 @@ export default function RequestDetailScreen() {
   );
   const paymentCard = (
     <Card>
-            <SectionLabel>Pago</SectionLabel>
+            <SectionLabel icon="banknote">Pago</SectionLabel>
             <Row label="Método" value={r.payment_method === 'transferencia' ? 'Transferencia SPEI' : 'Tarjeta'} />
             <Row label="Titular" value={r.beneficiary_name} />
             <Row label="Banco" value={r.bank_name} />
@@ -80,15 +80,15 @@ export default function RequestDetailScreen() {
   );
   const docsCard = (
     <Card>
-            <SectionLabel>Documentos</SectionLabel>
+            <SectionLabel icon="paperclip">Documentos</SectionLabel>
             <View style={styles.docs}>
               {r.invoice_file_path ? (
-                <Button label="Ver factura" variant="secondary" compact onPress={() => openFile(r.invoice_file_path!)} />
+                <Button icon="receipt" label="Ver factura" variant="secondary" compact onPress={() => openFile(r.invoice_file_path!)} />
               ) : (
                 <Text style={{ color: colors.subtle }}>Sin factura adjunta</Text>
               )}
               {r.receipt_file_path ? (
-                <Button label="Ver comprobante de pago" variant="primary" compact onPress={() => openFile(r.receipt_file_path!)} />
+                <Button icon="banknote" label="Ver comprobante de pago" variant="primary" compact onPress={() => openFile(r.receipt_file_path!)} />
               ) : null}
             </View>
             {isOwner && r.status === 'enviada' && !r.invoice_file_path ? <AttachInvoice id={r.id} /> : null}
@@ -102,7 +102,7 @@ export default function RequestDetailScreen() {
   );
   const timeline = (
     <Card>
-            <SectionLabel>Seguimiento</SectionLabel>
+            <SectionLabel icon="clock">Seguimiento</SectionLabel>
             {r.request_events.map((ev) => (
               <View key={ev.id} style={styles.event}>
                 <View style={[styles.eventDot, { backgroundColor: statusMeta[ev.to_status].fg }]} />
@@ -122,7 +122,7 @@ export default function RequestDetailScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Title subtitle={`Solicitada por ${r.requester?.full_name ?? '—'} · ${r.departments?.name ?? ''}`}>
+        <Title icon="file" subtitle={`Solicitada por ${r.requester?.full_name ?? '—'} · ${r.departments?.name ?? ''}`}>
           Solicitud #{r.folio}
         </Title>
         <StatusBadge status={r.status} />
@@ -200,7 +200,7 @@ function AttachInvoice({ id }: { id: string }) {
   };
   return (
     <View style={{ marginTop: space.md }}>
-      <Button label="Adjuntar factura" variant="secondary" compact onPress={onPress} loading={attachInvoice.isPending} />
+      <Button icon="paperclip" label="Adjuntar factura" variant="secondary" compact onPress={onPress} loading={attachInvoice.isPending} />
     </View>
   );
 }
@@ -215,7 +215,7 @@ function OwnerActions({ id }: { id: string }) {
     <Card>
       <SectionLabel>Acciones</SectionLabel>
       <Text style={{ color: colors.muted, marginBottom: space.md }}>Finanzas revisará tu solicitud. Puedes cancelarla mientras no se apruebe.</Text>
-      <Button label="Cancelar solicitud" variant="secondary" onPress={onCancel} loading={cancel.isPending} />
+      <Button icon="ban" label="Cancelar solicitud" variant="secondary" onPress={onCancel} loading={cancel.isPending} />
     </Card>
   );
 }
@@ -255,12 +255,13 @@ function FinanceActions({ request }: { request: RequestDetail }) {
 
   return (
     <Card style={{ borderColor: colors.primary }}>
-      <SectionLabel>Acciones de Finanzas</SectionLabel>
+      <SectionLabel icon="shield">Acciones de Finanzas</SectionLabel>
       {error ? <ErrorBox message={error} /> : null}
 
       {request.status === 'enviada' ? (
         <View style={{ gap: space.sm }}>
           <Button
+            icon="check"
             label="Aprobar para pago"
             onPress={() =>
               run(async () => {
@@ -279,17 +280,17 @@ function FinanceActions({ request }: { request: RequestDetail }) {
             distinto antes de pagarse.
           </Text>
           {canSecondSign ? (
-            <Button label="Dar segunda autorización" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
+            <Button icon="pen" label="Dar segunda autorización" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
           ) : null}
         </View>
       ) : (
         <View>
           <Field label="Referencia / clave de rastreo" required value={reference} onChangeText={setReference} placeholder="Ej. SPEI 0012345678" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.md }}>
-            <Button label={receipt ? 'Cambiar comprobante' : 'Adjuntar comprobante'} variant="secondary" compact onPress={chooseReceipt} />
+            <Button icon="paperclip" label={receipt ? 'Cambiar comprobante' : 'Adjuntar comprobante'} variant="secondary" compact onPress={chooseReceipt} />
             {receipt ? <Text style={{ color: colors.muted, flexShrink: 1 }}>{receipt.name}</Text> : null}
           </View>
-          <Button label="Confirmar pago" onPress={pay} loading={actions.markPaid.isPending} />
+          <Button icon="banknote" label="Confirmar pago" onPress={pay} loading={actions.markPaid.isPending} />
         </View>
       )}
 
@@ -300,6 +301,7 @@ function FinanceActions({ request }: { request: RequestDetail }) {
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Button label="Cancelar" variant="ghost" compact onPress={() => setShowReject(false)} />
             <Button
+              icon="x"
               label="Rechazar solicitud"
               variant="danger"
               compact
@@ -309,7 +311,7 @@ function FinanceActions({ request }: { request: RequestDetail }) {
           </View>
         </View>
       ) : (
-        <Button label="Rechazar" variant="ghost" onPress={() => setShowReject(true)} />
+        <Button icon="x" label="Rechazar" variant="ghost" onPress={() => setShowReject(true)} />
       )}
     </Card>
   );

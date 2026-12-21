@@ -33,7 +33,7 @@ export default function BudgetDashboardScreen() {
     const mine = rows[0];
     return (
       <Screen>
-        <Title subtitle="Presupuesto de tu área y las solicitudes que lo afectan. El gasto se refleja cuando Finanzas confirma el pago.">
+        <Title icon="chart" subtitle="Presupuesto de tu área y las solicitudes que lo afectan. El gasto se refleja cuando Finanzas confirma el pago.">
           Dashboard {year}
         </Title>
         <YearPicker value={year} onChange={setPicked} />
@@ -70,11 +70,11 @@ export default function BudgetDashboardScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Title subtitle="Asignado vs. ejercido vs. disponible por área, desglose por cuenta y solicitudes que afectan cada presupuesto.">
+        <Title icon="chart" subtitle="Asignado vs. ejercido vs. disponible por área, desglose por cuenta y solicitudes que afectan cada presupuesto.">
           Dashboard presupuestal {year}
         </Title>
         {rows.length > 0 ? (
-          <Button label="Exportar a Excel" variant="secondary" compact onPress={doExport} disabled={breakdown.isPending} />
+          <Button icon="download" label="Exportar a Excel" variant="secondary" compact onPress={doExport} disabled={breakdown.isPending} />
         ) : null}
       </View>
       <YearPicker value={year} onChange={setPicked} />
@@ -88,16 +88,16 @@ export default function BudgetDashboardScreen() {
       ) : (
         <>
           <View style={styles.kpis}>
-            <Kpi label="Asignado total" value={formatMoney(totals.assigned)} />
-            <Kpi label="Ejercido" value={formatMoney(totals.exercised)} tone={C.exercised} />
-            <Kpi label="En trámite" value={formatMoney(totals.committed)} tone="#A86400" />
-            <Kpi label="Disponible" value={formatMoney(Math.round((totals.assigned - totals.exercised - totals.committed) * 100) / 100)} tone={colors.accent} />
+            <Kpi icon="wallet" label="Asignado total" value={formatMoney(totals.assigned)} />
+            <Kpi icon="banknote" label="Ejercido" value={formatMoney(totals.exercised)} tone={C.exercised} />
+            <Kpi icon="clock" label="En trámite" value={formatMoney(totals.committed)} tone="#A86400" />
+            <Kpi icon="check" label="Disponible" value={formatMoney(Math.round((totals.assigned - totals.exercised - totals.committed) * 100) / 100)} tone={colors.accent} />
           </View>
 
           <SectionLabel>Solicitudes por estatus · todas las áreas</SectionLabel>
           <StatusSummary year={year} />
 
-          <SectionLabel>Presupuesto por área</SectionLabel>
+          <SectionLabel icon="building">Presupuesto por área</SectionLabel>
           <View style={styles.depts}>
             {rows.map((r) => (
               <DepartmentCard
