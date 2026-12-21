@@ -6,10 +6,11 @@ import { Card, Loading, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { IDLE_MINUTES, useIdleLogout } from '@/features/auth/useIdleLogout';
 import { useNotifications, useNotificationsRealtime } from '@/features/notifications/api';
+import { useBranding } from '@/features/settings/api';
 import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
 
-type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios'; label: string };
+type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios' | '/configuracion'; label: string };
 
 function TopBar() {
   const { profile, isFinance, isAdmin, signOut } = useAuth();
@@ -19,6 +20,7 @@ function TopBar() {
   useNotificationsRealtime(profile?.id);
   const notifications = useNotifications(profile?.id);
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
+  const branding = useBranding();
   const roleLabel = isAdmin ? 'Administrador' : isFinance ? 'Finanzas' : 'Colaborador';
 
   // Al cambiar de pantalla (o pasar a escritorio) se cierra el menú móvil.
@@ -28,8 +30,14 @@ function TopBar() {
     ...(isFinance ? [{ href: '/bandeja' as const, label: 'Bandeja' }] : []),
     { href: '/solicitudes', label: 'Mis solicitudes' },
     { href: '/presupuesto', label: 'Dashboard' },
-    ...(isAdmin ? [{ href: '/usuarios' as const, label: 'Usuarios' }] : []),
+    ...(isAdmin
+      ? [
+          { href: '/usuarios' as const, label: 'Usuarios' },
+          { href: '/configuracion' as const, label: 'Configuración' },
+        ]
+      : []),
   ];
+  const brand = branding.data?.company_name || 'Pagos';
   // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.
   const inDetail = /^\/solicitudes\/(?!nueva)/.test(pathname);
   const isActive = (href: NavItem['href']) =>
@@ -56,7 +64,9 @@ function TopBar() {
     return (
       <View style={styles.bar}>
         <View style={styles.inner}>
-          <Text style={styles.brand}>Pagos 2027</Text>
+          <Text style={styles.brand} numberOfLines={1}>
+            {brand}
+          </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             {bell}
             <Pressable
@@ -88,7 +98,7 @@ function TopBar() {
             <Pressable accessibilityRole="link" onPress={() => router.push('/cuenta')} style={styles.mobileItem}>
               <Text style={styles.user}>{profile?.full_name}</Text>
               <Text style={styles.userMeta}>
-                {profile?.departments?.name ?? 'Sin departamento'} · {roleLabel} · Mi cuenta
+                {profile?.departments?.name ?? 'Sin área'} · {roleLabel} · Mi cuenta
               </Text>
             </Pressable>
             <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.mobileItem}>
@@ -104,7 +114,9 @@ function TopBar() {
     <View style={styles.bar}>
       <View style={styles.inner}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <Text style={styles.brand}>Pagos 2027</Text>
+          <Text style={styles.brand} numberOfLines={1}>
+            {brand}
+          </Text>
           <View style={styles.nav}>
             {items.map((item) => (
               <Pressable
@@ -123,7 +135,7 @@ function TopBar() {
           <Pressable accessibilityRole="link" onPress={() => router.push('/cuenta')} accessibilityLabel="Mi cuenta" style={styles.navItem}>
             <Text style={[styles.user, { textAlign: 'right' }]}>{profile?.full_name}</Text>
             <Text style={[styles.userMeta, { textAlign: 'right' }]}>
-              {profile?.departments?.name ?? 'Sin departamento'} · {roleLabel}
+              {profile?.departments?.name ?? 'Sin área'} · {roleLabel}
             </Text>
           </Pressable>
           <Pressable onPress={() => signOut()} accessibilityRole="button" style={styles.navItem}>
@@ -188,7 +200,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  brand: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: -0.2 },
+  brand: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: -0.2, flexShrink: 1, maxWidth: 280 },
   nav: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },
   navItem: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: 8 },
   navItemActive: { backgroundColor: 'rgba(255,255,255,0.16)' },

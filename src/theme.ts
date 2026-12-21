@@ -22,6 +22,7 @@ type Status = Database['public']['Enums']['request_status'];
 
 export const statusMeta: Record<Status, { label: string; fg: string; bg: string }> = {
   enviada: { label: 'Enviada', fg: '#14385C', bg: '#E4ECF5' },
+  preaprobada: { label: 'Preaprobada · falta 2.ª firma', fg: '#5B3A8C', bg: '#EEE7F7' },
   aprobada: { label: 'Aprobada · por pagar', fg: '#7A4B00', bg: '#FCEFD9' },
   pagada: { label: 'Pagada', fg: '#11624F', bg: '#DFF3EC' },
   rechazada: { label: 'Rechazada', fg: '#B3261E', bg: '#FBEAE8' },

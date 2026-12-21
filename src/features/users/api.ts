@@ -52,7 +52,8 @@ export function useDepartments() {
     queryKey: ['departments'],
     staleTime: 60 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('departments').select('id, name').order('name');
+      // Sólo áreas activas para asignar usuarios.
+      const { data, error } = await supabase.from('departments').select('id, name').eq('active', true).order('name');
       if (error) throw error;
       return data;
     },
@@ -109,10 +110,24 @@ export const AUDIT_LABEL: Record<string, string> = {
   'user.password_changed': 'Cambio de contraseña',
   'bank_details.viewed': 'Consulta de datos bancarios',
   'god_mode.impersonate': '⚡ Modo dios: entró como usuario',
+  'request.preaprobada': 'Solicitud preaprobada (requiere 2.ª firma)',
   'request.aprobada': 'Solicitud aprobada',
   'request.rechazada': 'Solicitud rechazada',
   'request.pagada': 'Pago registrado',
   'request.cancelada': 'Solicitud cancelada',
+  'setup.completed': 'Configuración inicial',
+  'catalog.organization_settings.update': 'Cambio en la configuración de la empresa',
+  'catalog.departments.insert': 'Alta de área',
+  'catalog.departments.update': 'Cambio de área',
+  'catalog.departments.delete': 'Baja de área',
+  'catalog.budget_items.insert': 'Alta de cuenta',
+  'catalog.budget_items.update': 'Cambio de cuenta',
+  'catalog.budget_items.delete': 'Baja de cuenta',
+  'catalog.department_budget_items.insert': 'Cuenta asignada a un área',
+  'catalog.department_budget_items.delete': 'Cuenta retirada de un área',
+  'catalog.budgets.insert': 'Alta de presupuesto',
+  'catalog.budgets.update': 'Cambio de presupuesto',
+  'catalog.budgets.delete': 'Baja de presupuesto',
 };
 
 /** Sólo un admin puede leerla (RLS). */

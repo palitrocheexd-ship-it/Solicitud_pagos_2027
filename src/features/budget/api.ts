@@ -2,8 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { Database } from '@/types/database';
 import { supabase } from '@/lib/supabase';
 
-export const FISCAL_YEAR = 2027;
-
+/** Sin año explícito, la base usa el ejercicio vigente de la configuración de la empresa. */
 export type BudgetRow = {
   department_id: number;
   department_name: string;
@@ -15,11 +14,11 @@ export type BudgetRow = {
 };
 
 /** Finanzas recibe todos los departamentos; un colaborador sólo el suyo (lo decide la función en la base). */
-export function useBudgetSummary(year = FISCAL_YEAR) {
+export function useBudgetSummary(year?: number) {
   return useQuery({
-    queryKey: ['budget', year],
+    queryKey: ['budget', 'summary', year ?? 'actual'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_budget_summary', { p_year: year });
+      const { data, error } = await supabase.rpc('get_budget_summary', year ? { p_year: year } : {});
       if (error) throw error;
       return (data ?? []).map((r) => ({
         ...r,
@@ -51,12 +50,12 @@ export type BreakdownRow = {
 };
 
 /** Ejercido / en trámite por partida. Sin departamento: todos los visibles (Finanzas: todos; colaborador: el suyo). */
-export function useBudgetBreakdown(departmentId?: number, year = FISCAL_YEAR) {
+export function useBudgetBreakdown(departmentId?: number, year?: number) {
   return useQuery({
-    queryKey: ['budget', 'breakdown', year, departmentId ?? 'all'],
+    queryKey: ['budget', 'breakdown', year ?? 'actual', departmentId ?? 'all'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_budget_breakdown', {
-        p_year: year,
+        ...(year ? { p_year: year } : {}),
         ...(departmentId ? { p_department: departmentId } : {}),
       });
       if (error) throw error;
@@ -74,12 +73,12 @@ export function useBudgetBreakdown(departmentId?: number, year = FISCAL_YEAR) {
 
 export type StatusSummaryRow = { status: RequestStatus; request_count: number; amount: number };
 
-export function useStatusSummary(departmentId?: number, year = FISCAL_YEAR) {
+export function useStatusSummary(departmentId?: number, year?: number) {
   return useQuery({
-    queryKey: ['budget', 'status', year, departmentId ?? 'all'],
+    queryKey: ['budget', 'status', year ?? 'actual', departmentId ?? 'all'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_status_summary', {
-        p_year: year,
+        ...(year ? { p_year: year } : {}),
         ...(departmentId ? { p_department: departmentId } : {}),
       });
       if (error) throw error;
@@ -110,14 +109,14 @@ export type DepartmentRequestRow = {
 const DEPT_PAGE = 25;
 
 /** Solicitudes que afectan el presupuesto del departamento (sin datos bancarios), paginadas. */
-export function useDepartmentRequests(departmentId: number, status: RequestStatus | 'todas', year = FISCAL_YEAR) {
+export function useDepartmentRequests(departmentId: number, status: RequestStatus | 'todas', year?: number) {
   return useInfiniteQuery({
-    queryKey: ['budget', 'requests', year, departmentId, status],
+    queryKey: ['budget', 'requests', year ?? 'actual', departmentId, status],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const { data, error } = await supabase.rpc('get_department_requests', {
         p_department: departmentId,
-        p_year: year,
+        ...(year ? { p_year: year } : {}),
         p_limit: DEPT_PAGE,
         p_offset: pageParam,
         ...(status !== 'todas' ? { p_status: status } : {}),

@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, ErrorBox, Field } from '@/components/ui';
 import { EMAIL_RE, useAuth } from '@/features/auth/AuthProvider';
+import { useBranding } from '@/features/settings/api';
 import { lockRemaining, registerFailure, resetThrottle } from '@/lib/loginThrottle';
 import { colors, radius, space } from '@/theme';
 
@@ -12,6 +14,8 @@ const minutesLabel = (ms: number) => {
 
 export default function LoginScreen() {
   const { signIn, signOutReason } = useAuth();
+  const branding = useBranding();
+  const needsSetup = branding.data ? !branding.data.setup_completed : false;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -63,12 +67,21 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.card}>
-        <Text style={styles.kicker}>Finanzas · Ejercicio 2027</Text>
+        <Text style={styles.kicker}>{branding.data?.company_name || 'Finanzas'}</Text>
         <Text style={styles.title} accessibilityRole="header">
           Inicio de sesión
         </Text>
         <Text style={styles.subtitle}>Plataforma de solicitudes de pago. Usa la cuenta que te asignó el administrador.</Text>
         <View style={{ height: space.xl }} />
+        {needsSetup ? (
+          <View style={styles.info}>
+            <Text style={{ color: colors.primary, fontWeight: '700' }}>Instalación nueva</Text>
+            <Text style={{ color: colors.primary, marginVertical: space.sm }}>
+              Aún no hay administrador. Configura la empresa y crea la primera cuenta con el código de instalación.
+            </Text>
+            <Button label="Configurar instalación" compact onPress={() => router.push('/instalacion')} />
+          </View>
+        ) : null}
         {signOutReason && !error ? (
           <View style={styles.info}>
             <Text style={{ color: colors.primary }}>{signOutReason}</Text>

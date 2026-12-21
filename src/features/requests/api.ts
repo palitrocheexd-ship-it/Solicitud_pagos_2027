@@ -22,6 +22,8 @@ export type RequestDetail = Omit<Row, 'clabe' | 'card_number'> & {
   budget_items: { code: string; name: string } | null;
   requester: { full_name: string; email: string; departments: { name: string } | null } | null;
   payer: { full_name: string } | null;
+  first_approver: { full_name: string } | null;
+  approver: { full_name: string } | null;
   request_events: {
     id: number;
     from_status: RequestStatus | null;
@@ -41,10 +43,12 @@ const LIST_COLUMNS_SEARCH = LIST_COLUMNS.replace('_fkey(full_name)', '_fkey!inne
 const DETAIL_COLUMNS = `id, folio, requester_id, department_id, fiscal_year, budget_item_id, invoice_number, invoice_date,
   supplier_name, supplier_rfc, concept, subtotal, tax_amount, total, payment_method, beneficiary_name, bank_name,
   bank_account_last4, notes, invoice_file_path, status, rejection_reason, payment_reference, receipt_file_path,
-  paid_at, paid_by, created_at, updated_at,
+  paid_at, paid_by, created_at, updated_at, first_approved_by, first_approved_at, approved_by, approved_at,
   departments(name), budget_items(code, name),
   requester:profiles!payment_requests_requester_id_fkey(full_name, email, departments(name)),
   payer:profiles!payment_requests_paid_by_fkey(full_name),
+  first_approver:profiles!payment_requests_first_approved_by_fkey(full_name),
+  approver:profiles!payment_requests_approved_by_fkey(full_name),
   request_events(id, from_status, to_status, comment, created_at, actor:profiles(full_name))`;
 
 export const requestKeys = {
@@ -189,7 +193,15 @@ export function useRequestActions(id: string) {
   };
 
   return {
-    approve: useMutation({ mutationFn: () => rpc(supabase.rpc('approve_request', { p_request_id: id })), onSuccess: refresh }),
+    /** Devuelve el estatus resultante: 'aprobada', o 'preaprobada' si el monto requiere segunda autorización. */
+    approve: useMutation({
+      mutationFn: async () => {
+        const { data, error } = await supabase.rpc('approve_request', { p_request_id: id });
+        if (error) throw error;
+        return data as RequestStatus;
+      },
+      onSuccess: refresh,
+    }),
     reject: useMutation({
       mutationFn: (reason: string) => rpc(supabase.rpc('reject_request', { p_request_id: id, p_reason: reason })),
       onSuccess: refresh,

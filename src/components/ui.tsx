@@ -137,6 +137,62 @@ export function Chips<T extends string | number>({
   );
 }
 
+/** Selección múltiple con el mismo aspecto que Chips (casillas). */
+export function MultiChips<T extends string | number>({
+  options,
+  values,
+  onToggle,
+  disabled,
+}: {
+  options: { value: T; label: string }[];
+  values: T[];
+  onToggle: (v: T, checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={styles.chips}>
+      {options.map((o) => {
+        const active = values.includes(o.value);
+        return (
+          <Pressable
+            key={String(o.value)}
+            disabled={disabled}
+            onPress={() => onToggle(o.value, !active)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: active, disabled: !!disabled }}
+            style={[styles.chip, active && styles.chipActive, disabled && { opacity: 0.5 }]}
+          >
+            <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              {active ? '✓ ' : ''}
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Interruptor sí/no con etiqueta. */
+export function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      style={styles.toggleRow}
+    >
+      <View style={[styles.toggleTrack, value && styles.toggleTrackOn]}>
+        <View style={[styles.toggleKnob, value && styles.toggleKnobOn]} />
+      </View>
+      <View style={{ flexShrink: 1 }}>
+        <Text style={styles.toggleLabel}>{label}</Text>
+        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 export function StatusBadge({ status }: { status: Database['public']['Enums']['request_status'] }) {
   const m = statusMeta[status];
   return (
@@ -267,6 +323,12 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.ink, fontSize: 13 },
   chipTextActive: { color: '#fff', fontWeight: '600' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 44 },
+  toggleTrack: { width: 44, height: 26, borderRadius: 13, backgroundColor: '#D6D1C8', padding: 3, justifyContent: 'center' },
+  toggleTrackOn: { backgroundColor: colors.accent },
+  toggleKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
+  toggleKnobOn: { alignSelf: 'flex-end' },
+  toggleLabel: { color: colors.ink, fontSize: 14, fontWeight: '600' },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 12, fontWeight: '700' },
   progress: { flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: '#ECE8E1' },

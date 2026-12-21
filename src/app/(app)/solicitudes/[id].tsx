@@ -58,8 +58,8 @@ export default function RequestDetailScreen() {
             {r.supplier_rfc ? <Row label="RFC" value={r.supplier_rfc} /> : null}
             <Row label="Subtotal" value={formatMoney(r.subtotal)} />
             <Row label="IVA" value={formatMoney(r.tax_amount)} />
-            <Row label="Departamento" value={r.departments?.name ?? '—'} />
-            <Row label="Partida" value={r.budget_items ? `${r.budget_items.code} · ${r.budget_items.name}` : '—'} />
+            <Row label="Área" value={r.departments?.name ?? '—'} />
+            <Row label="Cuenta" value={r.budget_items ? `${r.budget_items.code} · ${r.budget_items.name}` : '—'} />
             <Row label="Ejercicio" value={String(r.fiscal_year)} />
           </Card>
   );
@@ -73,6 +73,8 @@ export default function RequestDetailScreen() {
             {r.notes ? <Row label="Observaciones" value={r.notes} /> : null}
             {r.payment_reference ? <Row label="Referencia de pago" value={r.payment_reference} /> : null}
             {r.paid_at ? <Row label="Pagada el" value={formatDateTime(r.paid_at)} /> : null}
+            {r.first_approver ? <Row label="Preaprobó" value={`${r.first_approver.full_name} · ${formatDateTime(r.first_approved_at)}`} /> : null}
+            {r.approver ? <Row label="Aprobó" value={`${r.approver.full_name} · ${formatDateTime(r.approved_at)}`} /> : null}
             {r.payer ? <Row label="Pagó" value={r.payer.full_name} /> : null}
           </Card>
   );
@@ -94,7 +96,7 @@ export default function RequestDetailScreen() {
   );
   const actions = (
     <>
-      {isFinance && (r.status === 'enviada' || r.status === 'aprobada') ? <FinanceActions request={r} /> : null}
+      {isFinance && (r.status === 'enviada' || r.status === 'preaprobada' || r.status === 'aprobada') ? <FinanceActions request={r} /> : null}
       {isOwner && r.status === 'enviada' ? <OwnerActions id={r.id} /> : null}
     </>
   );
@@ -219,7 +221,9 @@ function OwnerActions({ id }: { id: string }) {
 }
 
 function FinanceActions({ request }: { request: RequestDetail }) {
+  const { profile, isAdmin } = useAuth();
   const actions = useRequestActions(request.id);
+  const canSecondSign = isAdmin && request.first_approved_by !== profile?.id;
   const [reason, setReason] = useState('');
   const [showReject, setShowReject] = useState(false);
   const [reference, setReference] = useState('');
@@ -245,7 +249,7 @@ function FinanceActions({ request }: { request: RequestDetail }) {
     run(async () => {
       if (reference.trim().length < 3) throw new Error('Captura la referencia o clave de rastreo del pago.');
       if (!receipt) throw new Error('Adjunta el comprobante de pago.');
-      if (!(await confirmAction('Registrar pago', `Se marcará como pagada por ${formatMoney(request.total)} y se cargará al presupuesto 2027.`))) return;
+      if (!(await confirmAction('Registrar pago', `Se marcará como pagada por ${formatMoney(request.total)} y se cargará al presupuesto ${request.fiscal_year}.`))) return;
       await actions.markPaid.mutateAsync({ reference: reference.trim(), file: receipt });
     });
 
@@ -256,7 +260,27 @@ function FinanceActions({ request }: { request: RequestDetail }) {
 
       {request.status === 'enviada' ? (
         <View style={{ gap: space.sm }}>
-          <Button label="Aprobar para pago" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
+          <Button
+            label="Aprobar para pago"
+            onPress={() =>
+              run(async () => {
+                const next = await actions.approve.mutateAsync();
+                if (next === 'preaprobada')
+                  notify('Preaprobada', 'Por su monto, la solicitud requiere la segunda autorización de un administrador distinto antes del pago.');
+              })
+            }
+            loading={actions.approve.isPending}
+          />
+        </View>
+      ) : request.status === 'preaprobada' ? (
+        <View style={{ gap: space.sm }}>
+          <Text style={{ color: colors.muted }}>
+            Preaprobada por {request.first_approver?.full_name ?? 'Finanzas'}. Por su monto requiere la segunda autorización de un administrador
+            distinto antes de pagarse.
+          </Text>
+          {canSecondSign ? (
+            <Button label="Dar segunda autorización" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
+          ) : null}
         </View>
       ) : (
         <View>

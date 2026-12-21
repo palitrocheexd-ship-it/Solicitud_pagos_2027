@@ -5,6 +5,7 @@ import { DateField } from '@/components/DateField';
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, Screen, SectionLabel, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useBudgetSummary } from '@/features/budget/api';
+import { useOrgSettings } from '@/features/settings/api';
 import { useBudgetItems, useCreateRequest } from '@/features/requests/api';
 import { notify } from '@/lib/dialog';
 import { pickDocument, type PickedFile } from '@/lib/files';
@@ -24,7 +25,6 @@ import {
 } from '@/lib/validation';
 import { colors, space } from '@/theme';
 
-const IVA = 0.16;
 
 const initial: RequestFormValues = {
   budgetItemId: undefined as unknown as number,
@@ -55,6 +55,10 @@ export default function NewRequestScreen() {
   const today = new Date();
   const maxDate = new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
   const budget = useBudgetSummary();
+  const settings = useOrgSettings();
+  const IVA = Number(settings.data?.vat_rate ?? 0.16);
+  const ivaLabel = `${Math.round(IVA * 10000) / 100}%`;
+  const fiscalYear = settings.data?.current_fiscal_year;
   const create = useCreateRequest();
 
   const myBudget = budget.data?.find((b) => b.department_id === profile?.department_id);
@@ -101,7 +105,7 @@ export default function NewRequestScreen() {
       return;
     }
     if (exceeds) {
-      setSubmitError(`El total excede el presupuesto disponible de tu departamento (${formatMoney(availableToRequest)}).`);
+      setSubmitError(`El total excede el presupuesto disponible de tu área (${formatMoney(availableToRequest)}).`);
       return;
     }
     try {
@@ -119,7 +123,7 @@ export default function NewRequestScreen() {
   if (!profile.department_id) {
     return (
       <Screen>
-        <Empty title="Sin departamento asignado" message="Pide al administrador que te asigne un departamento para registrar solicitudes." />
+        <Empty title="Sin área asignada" message="Pide al administrador que te asigne un área para registrar solicitudes." />
       </Screen>
     );
   }
@@ -133,7 +137,7 @@ export default function NewRequestScreen() {
 
       {myBudget ? (
         <Card style={StyleSheet.flatten([styles.budgetCard, (availableToRequest ?? 0) <= 0 && styles.budgetCardEmpty])}>
-          <Text style={styles.budgetLabel}>Disponible para solicitar · {myBudget.department_name} 2027</Text>
+          <Text style={styles.budgetLabel}>Disponible para solicitar · {myBudget.department_name} {fiscalYear ?? ''}</Text>
           <Text style={[styles.budgetValue, (availableToRequest ?? 0) <= 0 && styles.budgetValueEmpty]}>
             {formatMoney(availableToRequest)}
           </Text>
@@ -162,9 +166,9 @@ export default function NewRequestScreen() {
         </View>
         <Field label="Concepto" required value={values.concept} onChangeText={(t) => set('concept', t)} error={errors.concept} multiline placeholder="¿Qué se compró o qué servicio se recibió?" />
 
-        <Text style={styles.fieldLabel}>Partida presupuestal * · {profile.departments?.name}</Text>
+        <Text style={styles.fieldLabel}>Cuenta presupuestal * · {profile.departments?.name}</Text>
         {budgetOptions.length === 0 ? (
-          <Text style={styles.error}>Tu departamento no tiene partidas autorizadas. Contacta a Finanzas.</Text>
+          <Text style={styles.error}>Tu área no tiene cuentas autorizadas. Contacta al administrador.</Text>
         ) : (
           <Chips options={budgetOptions} value={values.budgetItemId} onChange={(v) => set('budgetItemId', v)} />
         )}
@@ -183,21 +187,21 @@ export default function NewRequestScreen() {
         <View style={styles.grid}>
           <Field label="Subtotal" required value={values.subtotal} onChangeText={(t) => set('subtotal', sanitizeAmount(t))} error={errors.subtotal} placeholder="0.00" inputMode="decimal" keyboardType="decimal-pad" />
           {withIva ? (
-            <Field label="IVA 16%" value={formatMoney(tax)} editable={false} />
+            <Field label={`IVA ${ivaLabel}`} value={formatMoney(tax)} editable={false} />
           ) : (
             <Field label="IVA / impuestos" value={values.taxAmount} onChangeText={(t) => set('taxAmount', sanitizeAmount(t))} error={errors.taxAmount} inputMode="decimal" keyboardType="decimal-pad" />
           )}
         </View>
         <Pressable onPress={() => setWithIva((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: withIva }}>
           <Text style={{ color: colors.primary, fontWeight: '600', marginBottom: space.md }}>
-            {withIva ? '☑' : '☐'} Calcular IVA al 16% automáticamente
+            {withIva ? '☑' : '☐'} Calcular IVA al {ivaLabel} automáticamente
           </Text>
         </Pressable>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total a pagar</Text>
           <Text style={[styles.totalValue, exceeds && { color: colors.danger }]}>{formatMoney(total)}</Text>
         </View>
-        {exceeds ? <Text style={styles.error}>Excede el disponible de tu departamento.</Text> : null}
+        {exceeds ? <Text style={styles.error}>Excede el disponible de tu área.</Text> : null}
       </Card>
 
       <Card>

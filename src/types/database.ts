@@ -138,17 +138,20 @@ export type Database = {
       }
       departments: {
         Row: {
+          active: boolean
           created_at: string
           id: number
           name: string
         }
         ComputedFields: never
         Insert: {
+          active?: boolean
           created_at?: string
           id?: never
           name: string
         }
         Update: {
+          active?: boolean
           created_at?: string
           id?: never
           name?: string
@@ -201,8 +204,47 @@ export type Database = {
           },
         ]
       }
+      organization_settings: {
+        Row: {
+          app_url: string | null
+          company_name: string
+          current_fiscal_year: number
+          email_notifications: boolean
+          id: boolean
+          second_approval_threshold: number | null
+          setup_completed: boolean
+          updated_at: string
+          vat_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          app_url?: string | null
+          company_name?: string
+          current_fiscal_year?: number
+          email_notifications?: boolean
+          id?: boolean
+          second_approval_threshold?: number | null
+          setup_completed?: boolean
+          updated_at?: string
+          vat_rate?: number
+        }
+        Update: {
+          app_url?: string | null
+          company_name?: string
+          current_fiscal_year?: number
+          email_notifications?: boolean
+          id?: boolean
+          second_approval_threshold?: number | null
+          setup_completed?: boolean
+          updated_at?: string
+          vat_rate?: number
+        }
+        Relationships: []
+      }
       payment_requests: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           bank_account_last4: string | null
           bank_name: string
           beneficiary_name: string
@@ -212,6 +254,8 @@ export type Database = {
           concept: string
           created_at: string
           department_id: number
+          first_approved_at: string | null
+          first_approved_by: string | null
           fiscal_year: number
           folio: number
           id: string
@@ -236,6 +280,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           bank_account_last4?: never
           bank_name: string
           beneficiary_name: string
@@ -245,7 +291,9 @@ export type Database = {
           concept: string
           created_at?: string
           department_id?: number
-          fiscal_year?: number
+          first_approved_at?: string | null
+          first_approved_by?: string | null
+          fiscal_year: number
           folio?: never
           id?: string
           invoice_date: string
@@ -268,6 +316,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           bank_account_last4?: never
           bank_name?: string
           beneficiary_name?: string
@@ -277,6 +327,8 @@ export type Database = {
           concept?: string
           created_at?: string
           department_id?: number
+          first_approved_at?: string | null
+          first_approved_by?: string | null
           fiscal_year?: number
           folio?: never
           id?: string
@@ -301,6 +353,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "payment_requests_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "payment_requests_budget_item_id_fkey"
             columns: ["budget_item_id"]
             isOneToOne: false
@@ -312,6 +371,13 @@ export type Database = {
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_requests_first_approved_by_fkey"
+            columns: ["first_approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -421,17 +487,40 @@ export type Database = {
           },
         ]
       }
+      system_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      approve_request: { Args: { p_request_id: string }; Returns: undefined }
+      approve_request: { Args: { p_request_id: string }; Returns: string }
       attach_invoice: {
         Args: { p_path: string; p_request_id: string }
         Returns: undefined
       }
       cancel_request: { Args: { p_request_id: string }; Returns: undefined }
+      get_branding: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_name: string
+          setup_completed: boolean
+        }[]
+      }
       get_budget_breakdown: {
         Args: { p_department?: number; p_year?: number }
         Returns: {
@@ -482,6 +571,12 @@ export type Database = {
           total: number
         }[]
       }
+      get_fiscal_years: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          fiscal_year: number
+        }[]
+      }
       get_status_summary: {
         Args: { p_department?: number; p_year?: number }
         Returns: {
@@ -517,6 +612,7 @@ export type Database = {
       payment_method: "transferencia" | "tarjeta"
       request_status:
         | "enviada"
+        | "preaprobada"
         | "aprobada"
         | "rechazada"
         | "pagada"
@@ -652,6 +748,7 @@ export const Constants = {
       payment_method: ["transferencia", "tarjeta"],
       request_status: [
         "enviada",
+        "preaprobada",
         "aprobada",
         "rechazada",
         "pagada",
@@ -660,4 +757,3 @@ export const Constants = {
     },
   },
 } as const
-

@@ -1,23 +1,31 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Empty, ErrorBox, Loading, Screen, SectionLabel, Title } from '@/components/ui';
+import { Button, Empty, ErrorBox, Loading, Screen, SectionLabel, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { FISCAL_YEAR, useBudgetSummary } from '@/features/budget/api';
-import { BreakdownList, DepartmentCard, DepartmentRequests, Kpi, StatusSummary, C } from '@/features/budget/components';
+import { useBudgetBreakdown, useBudgetSummary } from '@/features/budget/api';
+import { BreakdownList, DepartmentCard, DepartmentRequests, Kpi, StatusSummary, YearPicker, C } from '@/features/budget/components';
+import { exportBudget } from '@/features/reports/export';
+import { useOrgSettings } from '@/features/settings/api';
+import { notify } from '@/lib/dialog';
 import { formatMoney } from '@/lib/format';
 import { toUserMessage } from '@/lib/supabase';
 import { colors, space } from '@/theme';
 
 /**
- * Dashboard presupuestal 2027.
- * Finanzas/admin: vista global de todos los departamentos con acceso al desglose de cada uno.
- * Colaborador: el desglose completo de su propio departamento.
+ * Dashboard presupuestal del ejercicio vigente (o el que se elija).
+ * Finanzas/admin: vista global de todas las áreas con acceso al desglose de cada una.
+ * Colaborador: el desglose completo de su propia área.
  */
 export default function BudgetDashboardScreen() {
   const { isFinance, profile } = useAuth();
-  const q = useBudgetSummary();
+  const settings = useOrgSettings();
+  const [picked, setPicked] = useState<number | undefined>(undefined);
+  const year = picked ?? settings.data?.current_fiscal_year;
+  const q = useBudgetSummary(year);
+  const breakdown = useBudgetBreakdown(undefined, year);
 
-  if (q.isPending || !profile) return <Loading />;
+  if (q.isPending || !profile || settings.isPending || !year) return <Loading />;
   const rows = q.data ?? [];
   const assignedByDepartment = new Map(rows.map((r) => [r.department_id, r.assigned]));
 
@@ -25,20 +33,21 @@ export default function BudgetDashboardScreen() {
     const mine = rows[0];
     return (
       <Screen>
-        <Title subtitle="Presupuesto de tu departamento y las solicitudes que lo afectan. El gasto se refleja cuando Finanzas confirma el pago.">
-          Dashboard {FISCAL_YEAR}
+        <Title subtitle="Presupuesto de tu área y las solicitudes que lo afectan. El gasto se refleja cuando Finanzas confirma el pago.">
+          Dashboard {year}
         </Title>
+        <YearPicker value={year} onChange={setPicked} />
         {q.isError ? <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} /> : null}
         {!mine ? (
-          <Empty title="Sin presupuesto asignado" message="Pide a Finanzas que asigne el presupuesto de tu departamento." />
+          <Empty title="Sin presupuesto asignado" message={`Tu área no tiene presupuesto para ${year}. Pide al administrador que lo asigne.`} />
         ) : (
           <>
             <DepartmentCard row={mine} wide />
             <SectionLabel>Solicitudes por estatus</SectionLabel>
-            <StatusSummary departmentId={mine.department_id} />
-            <BreakdownList departmentId={mine.department_id} assignedByDepartment={assignedByDepartment} />
-            <SectionLabel>Solicitudes del departamento</SectionLabel>
-            <DepartmentRequests departmentId={mine.department_id} canOpen={(requesterId) => requesterId === profile.id} />
+            <StatusSummary departmentId={mine.department_id} year={year} />
+            <BreakdownList departmentId={mine.department_id} assignedByDepartment={assignedByDepartment} year={year} />
+            <SectionLabel>Solicitudes del área</SectionLabel>
+            <DepartmentRequests departmentId={mine.department_id} year={year} canOpen={(requesterId) => requesterId === profile.id} />
           </>
         )}
       </Screen>
@@ -50,19 +59,32 @@ export default function BudgetDashboardScreen() {
       assigned: acc.assigned + r.assigned,
       exercised: acc.exercised + r.exercised,
       committed: acc.committed + r.committed,
-      available: acc.available + r.available,
     }),
-    { assigned: 0, exercised: 0, committed: 0, available: 0 },
+    { assigned: 0, exercised: 0, committed: 0 },
   );
+
+  const doExport = () => {
+    if (!exportBudget(year, rows, breakdown.data ?? [])) notify('Exportar', 'La descarga está disponible en la versión web.');
+  };
 
   return (
     <Screen>
-      <Title subtitle="Asignado vs. ejercido vs. disponible por departamento, desglose por partida y solicitudes que afectan cada presupuesto.">
-        Dashboard presupuestal {FISCAL_YEAR}
-      </Title>
+      <View style={styles.header}>
+        <Title subtitle="Asignado vs. ejercido vs. disponible por área, desglose por cuenta y solicitudes que afectan cada presupuesto.">
+          Dashboard presupuestal {year}
+        </Title>
+        {rows.length > 0 ? (
+          <Button label="Exportar a Excel" variant="secondary" compact onPress={doExport} disabled={breakdown.isPending} />
+        ) : null}
+      </View>
+      <YearPicker value={year} onChange={setPicked} />
       {q.isError ? <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} /> : null}
       {rows.length === 0 ? (
-        <Empty title="Sin presupuestos" message="Aún no hay presupuestos asignados para el ejercicio." />
+        <Empty
+          title={`Sin presupuestos para ${year}`}
+          message="El administrador asigna los presupuestos por área en Configuración → Presupuestos."
+          action={profile.role === 'admin' ? <Button label="Ir a Configuración" onPress={() => router.push('/configuracion')} /> : undefined}
+        />
       ) : (
         <>
           <View style={styles.kpis}>
@@ -72,26 +94,28 @@ export default function BudgetDashboardScreen() {
             <Kpi label="Disponible" value={formatMoney(totals.assigned - totals.exercised - totals.committed)} tone={colors.accent} />
           </View>
 
-          <SectionLabel>Solicitudes por estatus · todos los departamentos</SectionLabel>
-          <StatusSummary />
+          <SectionLabel>Solicitudes por estatus · todas las áreas</SectionLabel>
+          <StatusSummary year={year} />
 
-          <SectionLabel>Presupuesto por departamento</SectionLabel>
+          <SectionLabel>Presupuesto por área</SectionLabel>
           <View style={styles.depts}>
             {rows.map((r) => (
               <DepartmentCard
                 key={r.department_id}
                 row={r}
-                onOpen={() => router.push({ pathname: '/presupuesto/[departamento]', params: { departamento: String(r.department_id) } })}
+                onOpen={() =>
+                  router.push({ pathname: '/presupuesto/[departamento]', params: { departamento: String(r.department_id), anio: String(year) } })
+                }
               />
             ))}
           </View>
 
           <View style={{ height: space.lg }} />
-          <BreakdownList assignedByDepartment={assignedByDepartment} showDepartment />
+          <BreakdownList assignedByDepartment={assignedByDepartment} showDepartment year={year} />
 
           <Text style={styles.note}>
-            Ejercido = pagos confirmados por Finanzas. En trámite = solicitudes enviadas o aprobadas aún no pagadas (se descuentan al
-            validar nuevas solicitudes para evitar sobregiros). Disponible = Asignado − Ejercido − En trámite (lo que aún se puede solicitar).
+            Ejercido = pagos confirmados por Finanzas. En trámite = solicitudes enviadas, preaprobadas o aprobadas aún no pagadas (se
+            descuentan al validar nuevas solicitudes para evitar sobregiros). Disponible = Asignado − Ejercido − En trámite.
           </Text>
         </>
       )}
@@ -100,6 +124,7 @@ export default function BudgetDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: space.sm },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.md },
   depts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   note: { color: colors.subtle, fontSize: 12, marginTop: space.lg },

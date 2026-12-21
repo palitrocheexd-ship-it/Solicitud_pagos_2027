@@ -23,6 +23,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={allowLogin}>
           <Stack.Screen name="login" />
+          <Stack.Screen name="instalacion" />
         </Stack.Protected>
       </Stack>
       {initializing ? (

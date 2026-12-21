@@ -11,6 +11,7 @@ import {
   type BudgetRow,
   type RequestStatus,
 } from '@/features/budget/api';
+import { useFiscalYears } from '@/features/settings/api';
 import { formatDate, formatMoney, percent } from '@/lib/format';
 import { useResponsive } from '@/lib/responsive';
 import { toUserMessage } from '@/lib/supabase';
@@ -43,6 +44,18 @@ function Metric({ label, value, dot, strong, tone }: { label: string; value: str
         <Text style={styles.metricLabel}>{label}</Text>
       </View>
       <Text style={[styles.metricValue, strong && { fontWeight: '800' }, tone ? { color: tone } : null]}>{value}</Text>
+    </View>
+  );
+}
+
+/** Selector de ejercicio fiscal: los años con presupuesto más el vigente. */
+export function YearPicker({ value, onChange }: { value: number; onChange: (year: number) => void }) {
+  const years = useFiscalYears();
+  const list = years.data && years.data.length > 0 ? years.data : [value];
+  if (list.length < 2) return null;
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Chips options={list.map((y) => ({ value: y, label: String(y) }))} value={value} onChange={onChange} />
     </View>
   );
 }
@@ -87,13 +100,13 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
 }
 
 /** Conteo y monto de solicitudes por estatus. */
-export function StatusSummary({ departmentId }: { departmentId?: number }) {
-  const q = useStatusSummary(departmentId);
+export function StatusSummary({ departmentId, year }: { departmentId?: number; year?: number }) {
+  const q = useStatusSummary(departmentId, year);
   const { isPhone } = useResponsive();
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} />;
   const byStatus = new Map(q.data.map((r) => [r.status, r]));
-  const order: RequestStatus[] = ['enviada', 'aprobada', 'pagada', 'rechazada', 'cancelada'];
+  const order: RequestStatus[] = ['enviada', 'preaprobada', 'aprobada', 'pagada', 'rechazada', 'cancelada'];
   return (
     <View style={styles.statusGrid}>
       {order.map((s) => {
@@ -119,12 +132,14 @@ export function BreakdownList({
   departmentId,
   assignedByDepartment,
   showDepartment,
+  year,
 }: {
   departmentId?: number;
   assignedByDepartment: Map<number, number>;
   showDepartment?: boolean;
+  year?: number;
 }) {
-  const q = useBudgetBreakdown(departmentId);
+  const q = useBudgetBreakdown(departmentId, year);
   const [onlyWithMovements, setOnlyWithMovements] = useState(true);
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} />;
@@ -136,11 +151,11 @@ export function BreakdownList({
   return (
     <Card style={{ padding: 0 }}>
       <View style={styles.breakHeader}>
-        <SectionLabel>Desglose por partida presupuestal</SectionLabel>
+        <SectionLabel>Desglose por cuenta presupuestal</SectionLabel>
         <Chips
           options={[
             { value: 'mov', label: 'Con movimientos' },
-            { value: 'all', label: 'Todas las partidas' },
+            { value: 'all', label: 'Todas las cuentas' },
           ]}
           value={onlyWithMovements ? 'mov' : 'all'}
           onChange={(v) => setOnlyWithMovements(v === 'mov')}
@@ -148,7 +163,7 @@ export function BreakdownList({
       </View>
       {rows.length === 0 ? (
         <View style={{ padding: space.lg }}>
-          <Text style={{ color: colors.muted }}>Aún no hay solicitudes registradas en ninguna partida.</Text>
+          <Text style={{ color: colors.muted }}>Aún no hay solicitudes registradas en ninguna cuenta.</Text>
         </View>
       ) : (
         rows.map((r, i) => <BreakdownRowView key={`${r.department_id}-${r.budget_item_id}`} row={r} first={i === 0} assigned={assignedByDepartment.get(r.department_id) ?? 0} showDepartment={showDepartment} />)
@@ -184,7 +199,7 @@ function BreakdownRowView({ row, first, assigned, showDepartment }: { row: Break
             { pct: Math.min(coPct, 100 - exPct), color: C.committed },
           ]}
         />
-        <Text style={styles.breakPct}>{(exPct + coPct).toFixed(2)}% del presupuesto del departamento</Text>
+        <Text style={styles.breakPct}>{(exPct + coPct).toFixed(2)}% del presupuesto del área</Text>
       </View>
     </View>
   );
@@ -204,13 +219,15 @@ export function DepartmentRequests({
   departmentId,
   canOpen,
   header,
+  year,
 }: {
   departmentId: number;
   canOpen: (requesterId: string) => boolean;
   header?: ReactNode;
+  year?: number;
 }) {
   const [status, setStatus] = useState<RequestStatus | 'todas'>('todas');
-  const q = useDepartmentRequests(departmentId, status);
+  const q = useDepartmentRequests(departmentId, status, year);
   const { isPhone } = useResponsive();
   const items = q.data?.pages.flat() ?? [];
 
@@ -225,7 +242,7 @@ export function DepartmentRequests({
       ) : q.isError ? (
         <ErrorBox message={toUserMessage(q.error)} onRetry={() => q.refetch()} />
       ) : items.length === 0 ? (
-        <Empty title="Sin solicitudes" message="No hay solicitudes con este estatus en el departamento." />
+        <Empty title="Sin solicitudes" message="No hay solicitudes con este estatus en el área." />
       ) : (
         <Card style={{ padding: 0 }}>
           {items.map((r, i) => {

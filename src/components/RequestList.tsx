@@ -10,6 +10,7 @@ import { colors, space } from '@/theme';
 export const STATUS_FILTERS: { value: RequestStatus | 'todas'; label: string }[] = [
   { value: 'todas', label: 'Todas' },
   { value: 'enviada', label: 'Enviadas' },
+  { value: 'preaprobada', label: 'Por autorizar' },
   { value: 'aprobada', label: 'Por pagar' },
   { value: 'pagada', label: 'Pagadas' },
   { value: 'rechazada', label: 'Rechazadas' },
