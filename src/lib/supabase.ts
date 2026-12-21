@@ -37,6 +37,7 @@ export function toUserMessage(error: unknown): string {
   if (msg.includes('departments_name_key')) return 'Ya existe un área con ese nombre.';
   if (msg.includes('budget_items_code_key')) return 'Ya existe una cuenta con esa clave.';
   if (msg.includes('budgets_department_id_fiscal_year_key')) return 'Esa área ya tiene presupuesto para ese ejercicio; edítalo.';
+  if (e.code === '22P02') return 'No se encontró el registro: la dirección no es válida.';
   if (e.code === '23505') return 'Ese registro ya existe.';
   if (e.code === '23503') return 'No se puede borrar porque ya está en uso (usuarios, solicitudes o presupuestos). Desactívalo en su lugar.';
   if (e.code === '23514') return 'Algún dato no cumple el formato requerido.';
