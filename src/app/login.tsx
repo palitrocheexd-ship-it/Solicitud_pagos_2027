@@ -67,7 +67,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.card}>
-        <Text style={styles.kicker}>{branding.data?.company_name || 'Finanzas'}</Text>
+        <Text style={styles.kicker}>{branding.data?.company_name ?? ' '}</Text>
         <Text style={styles.title} accessibilityRole="header">
           Inicio de sesión
         </Text>
