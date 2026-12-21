@@ -462,10 +462,10 @@ function BudgetRowEditor({
             {current ? `Asignado ${formatMoney(current.assigned_amount)} · usado (pagado + en trámite) ${formatMoney(used)}` : 'Sin presupuesto asignado'}
           </Text>
         </View>
-        <View style={{ flexBasis: 200, flexGrow: 0 }}>
+        <View style={{ width: 220 }}>
           <Field label="Monto asignado" value={amount} onChangeText={(t) => (setAmount(sanitizeAmount(t)), setSaved(false))} inputMode="decimal" placeholder="0.00" />
         </View>
-        <View style={[styles.actions, { alignSelf: 'center' }]}>
+        <View style={[styles.actions, { paddingTop: 22 }]}>
           <Button label="Guardar" compact onPress={save} loading={saveBudget.isPending} />
           {current && used === 0 ? (
             <Button
@@ -499,7 +499,7 @@ function BudgetsTab() {
   const budgets = useBudgetsOfYear(y);
   const previous = useBudgetsOfYear(y - 1);
   const summary = useBudgetSummary(y);
-  const { saveBudget } = useCatalogAdmin();
+  const { saveBudgets } = useCatalogAdmin();
   const [copying, setCopying] = useState(false);
 
   if (settings.isPending || departments.isPending || budgets.isPending) return <Loading />;
@@ -517,9 +517,9 @@ function BudgetsTab() {
     if (!(await confirmAction('Copiar presupuestos', `Se asignarán a ${y} los mismos montos de ${y - 1} para cada área.`))) return;
     setCopying(true);
     try {
-      for (const b of previous.data ?? []) {
-        await saveBudget.mutateAsync({ department_id: b.department_id, fiscal_year: y, assigned_amount: b.assigned_amount });
-      }
+      await saveBudgets.mutateAsync(
+        (previous.data ?? []).map((b) => ({ department_id: b.department_id, fiscal_year: y, assigned_amount: b.assigned_amount })),
+      );
     } catch (e) {
       notify('No se pudieron copiar', toUserMessage(e));
     } finally {

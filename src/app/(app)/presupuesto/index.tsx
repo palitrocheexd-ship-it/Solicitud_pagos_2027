@@ -91,7 +91,7 @@ export default function BudgetDashboardScreen() {
             <Kpi label="Asignado total" value={formatMoney(totals.assigned)} />
             <Kpi label="Ejercido" value={formatMoney(totals.exercised)} tone={C.exercised} />
             <Kpi label="En trámite" value={formatMoney(totals.committed)} tone="#A86400" />
-            <Kpi label="Disponible" value={formatMoney(totals.assigned - totals.exercised - totals.committed)} tone={colors.accent} />
+            <Kpi label="Disponible" value={formatMoney(Math.round((totals.assigned - totals.exercised - totals.committed) * 100) / 100)} tone={colors.accent} />
           </View>
 
           <SectionLabel>Solicitudes por estatus · todas las áreas</SectionLabel>

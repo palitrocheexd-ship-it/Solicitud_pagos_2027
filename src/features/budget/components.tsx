@@ -66,7 +66,8 @@ export function DepartmentCard({ row, onOpen, wide }: { row: BudgetRow; onOpen?:
   const usedPct = percent(row.exercised, row.assigned);
   const committedPct = percent(row.committed, row.assigned);
   // Disponible real para nuevas solicitudes (lo que valida la BD): Asignado − Ejercido − En trámite.
-  const free = row.assigned - row.exercised - row.committed;
+  // Redondeo a centavos: evita que 800000 − 558929.96 − 241070.04 dé 1e-10 en punto flotante.
+  const free = Math.round((row.assigned - row.exercised - row.committed) * 100) / 100;
   const overCommitted = free < 0;
   const exhausted = free <= 0;
   return (

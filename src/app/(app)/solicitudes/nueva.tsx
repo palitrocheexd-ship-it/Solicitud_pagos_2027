@@ -62,7 +62,7 @@ export default function NewRequestScreen() {
   const create = useCreateRequest();
 
   const myBudget = budget.data?.find((b) => b.department_id === profile?.department_id);
-  const availableToRequest = myBudget ? myBudget.available - myBudget.committed : undefined;
+  const availableToRequest = myBudget ? Math.round((myBudget.available - myBudget.committed) * 100) / 100 : undefined;
 
   const subtotal = parseAmount(values.subtotal);
   const tax = withIva ? (Number.isNaN(subtotal) ? 0 : Math.round(subtotal * IVA * 100) / 100) : parseAmount(values.taxAmount || '0');

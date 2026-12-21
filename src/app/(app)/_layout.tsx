@@ -37,7 +37,7 @@ function TopBar() {
         ]
       : []),
   ];
-  const brand = branding.data?.company_name || 'Pagos';
+  const brand = branding.data?.company_name ?? '';
   // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.
   const inDetail = /^\/solicitudes\/(?!nueva)/.test(pathname);
   const isActive = (href: NavItem['href']) =>

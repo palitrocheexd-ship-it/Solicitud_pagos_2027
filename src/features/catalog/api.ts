@@ -127,6 +127,12 @@ export function useCatalogAdmin() {
         ok(await supabase.from('budgets').upsert(b, { onConflict: 'department_id,fiscal_year' })),
       onSuccess: refresh,
     }),
+    /** Varias áreas de una vez (copia de un año a otro): una sola operación. */
+    saveBudgets: useMutation({
+      mutationFn: async (rows: { department_id: number; fiscal_year: number; assigned_amount: number }[]) =>
+        ok(await supabase.from('budgets').upsert(rows, { onConflict: 'department_id,fiscal_year' })),
+      onSuccess: refresh,
+    }),
     deleteBudget: useMutation({
       mutationFn: async (id: number) => ok(await supabase.from('budgets').delete().eq('id', id)),
       onSuccess: refresh,
