@@ -9,7 +9,8 @@
     "build:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "manuals": "node scripts/sync-manuals.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

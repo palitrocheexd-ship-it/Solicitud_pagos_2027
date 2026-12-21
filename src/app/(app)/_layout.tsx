@@ -10,7 +10,7 @@ import { useBranding } from '@/features/settings/api';
 import { useResponsive } from '@/lib/responsive';
 import { colors, space } from '@/theme';
 
-type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios' | '/configuracion'; label: string };
+type NavItem = { href: '/solicitudes' | '/bandeja' | '/presupuesto' | '/usuarios' | '/configuracion' | '/ayuda'; label: string };
 
 function TopBar() {
   const { profile, isFinance, isAdmin, signOut } = useAuth();
@@ -36,6 +36,7 @@ function TopBar() {
           { href: '/configuracion' as const, label: 'Configuración' },
         ]
       : []),
+    { href: '/ayuda', label: 'Ayuda' },
   ];
   const brand = branding.data?.company_name ?? '';
   // En el detalle de una solicitud, Finanzas viene de la Bandeja; el colaborador, de Mis solicitudes.

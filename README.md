@@ -4,6 +4,12 @@ Plataforma web para que una empresa controle sus **solicitudes de pago a proveed
 
 Se instala **una vez por cliente** (su propia base de datos y su propio sitio) y la empresa la administra sola desde la app: áreas, cuentas, presupuestos por año, usuarios y reglas de aprobación. Guía paso a paso: **[INSTALACION.md](INSTALACION.md)**.
 
+**Manuales**
+
+- [Manual de usuario](docs/MANUAL_USUARIO.md): colaboradores, Finanzas y administradores. También dentro de la app, en **Ayuda**.
+- [Manual del cliente](docs/MANUAL_CLIENTE.md): qué incluye el servicio, puesta en marcha, responsabilidades, seguridad y soporte. También en **Ayuda**.
+- [Manual de desarrollador](docs/MANUAL_DESARROLLADOR.md): arquitectura, base de datos, funciones y flujo de cambios. Interno: no se publica en la app.
+
 - **Demo:** https://solicitud-pagos-2027.vercel.app (empresa de ejemplo con datos de prueba)
 - **Frontend:** Expo (React Native) con salida web, TypeScript estricto, Expo Router, TanStack Query. El mismo código puede publicarse como app de iOS/Android.
 - **Backend:** Supabase (Postgres con RLS, Auth, Storage, Realtime, Edge Functions).
