@@ -223,7 +223,9 @@ function OwnerActions({ id }: { id: string }) {
 function FinanceActions({ request }: { request: RequestDetail }) {
   const { profile, isAdmin } = useAuth();
   const actions = useRequestActions(request.id);
-  const canSecondSign = isAdmin && request.first_approved_by !== profile?.id;
+  // Nadie aprueba ni paga lo que registró (la base también lo impide en approve_request y mark_request_paid).
+  const isOwnRequest = request.requester_id === profile?.id;
+  const canSecondSign = isAdmin && !isOwnRequest && request.first_approved_by !== profile?.id;
   const [reason, setReason] = useState('');
   const [showReject, setShowReject] = useState(false);
   const [reference, setReference] = useState('');
@@ -258,20 +260,30 @@ function FinanceActions({ request }: { request: RequestDetail }) {
       <SectionLabel icon="shield">Acciones de Finanzas</SectionLabel>
       {error ? <ErrorBox message={error} /> : null}
 
+      {isOwnRequest ? (
+        <Text style={{ color: colors.muted, marginBottom: space.sm }}>
+          {request.status === 'aprobada'
+            ? 'Registraste esta solicitud, así que no puedes registrar su pago. Debe hacerlo otra persona de Finanzas o un administrador.'
+            : 'Registraste esta solicitud, así que no puedes aprobarla. Debe aprobarla otra persona de Finanzas o un administrador.'}
+        </Text>
+      ) : null}
+
       {request.status === 'enviada' ? (
         <View style={{ gap: space.sm }}>
-          <Button
-            icon="check"
-            label="Aprobar para pago"
-            onPress={() =>
-              run(async () => {
-                const next = await actions.approve.mutateAsync();
-                if (next === 'preaprobada')
-                  notify('Preaprobada', 'Por su monto, la solicitud requiere la segunda autorización de un administrador distinto antes del pago.');
-              })
-            }
-            loading={actions.approve.isPending}
-          />
+          {isOwnRequest ? null : (
+            <Button
+              icon="check"
+              label="Aprobar para pago"
+              onPress={() =>
+                run(async () => {
+                  const next = await actions.approve.mutateAsync();
+                  if (next === 'preaprobada')
+                    notify('Preaprobada', 'Por su monto, la solicitud requiere la segunda autorización de un administrador distinto antes del pago.');
+                })
+              }
+              loading={actions.approve.isPending}
+            />
+          )}
         </View>
       ) : request.status === 'preaprobada' ? (
         <View style={{ gap: space.sm }}>
@@ -283,7 +295,7 @@ function FinanceActions({ request }: { request: RequestDetail }) {
             <Button icon="pen" label="Dar segunda autorización" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
           ) : null}
         </View>
-      ) : (
+      ) : isOwnRequest ? null : (
         <View>
           <Field label="Referencia / clave de rastreo" required value={reference} onChangeText={setReference} placeholder="Ej. SPEI 0012345678" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.md }}>

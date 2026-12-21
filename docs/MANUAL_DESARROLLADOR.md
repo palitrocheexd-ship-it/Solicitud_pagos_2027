@@ -97,9 +97,9 @@ Enums: `app_role` (`solicitante`, `finanzas`, `admin`), `request_status` (`envia
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `approve_request(id)` → texto | Finanzas/admin | Enviada → Aprobada, o Preaprobada si supera el umbral; Preaprobada → Aprobada (admin distinto) |
+| `approve_request(id)` → texto | Finanzas/admin | Enviada → Aprobada, o Preaprobada si supera el umbral; Preaprobada → Aprobada (admin distinto). Nunca quien registró la solicitud (013) |
 | `reject_request(id, motivo)` | Finanzas/admin | Desde enviada, preaprobada o aprobada |
-| `mark_request_paid(id, referencia, ruta)` | Finanzas/admin | Aprobada → Pagada con comprobante |
+| `mark_request_paid(id, referencia, ruta)` | Finanzas/admin | Aprobada → Pagada con comprobante. Nunca quien registró la solicitud (013) |
 | `cancel_request(id)` | Solicitante | Enviada → Cancelada |
 | `attach_invoice(id, ruta)` | Solicitante | Adjunta factura mientras está enviada |
 | `reveal_bank_details(id)` | Solicitante o Finanzas | Devuelve CLABE/tarjeta y registra en bitácora |
