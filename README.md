@@ -1,55 +1,48 @@
-# Plataforma de Solicitudes de Pago y Control Presupuestal 2027
+# Control de Pagos y Presupuesto
 
-Aplicación web que reemplaza el Excel "Solicitud de pagos" + correo electrónico. El colaborador registra su solicitud en un formulario validado, Finanzas la recibe con aviso en tiempo real, la aprueba, paga y sube el comprobante, y el gasto se refleja automáticamente en el dashboard presupuestal 2027 por departamento.
+Plataforma web para que una empresa controle sus **solicitudes de pago a proveedores** y su **presupuesto por área**. Reemplaza el flujo de Excel + correo: el colaborador registra su solicitud en un formulario validado, Finanzas la aprueba y la paga con comprobante, y el gasto se refleja al instante en el dashboard presupuestal de su área.
 
-- **Aplicación publicada:** https://solicitud-pagos-2027.vercel.app
-- **Frontend:** Expo (React Native) con salida web, TypeScript estricto, Expo Router, TanStack Query.
-- **Backend:** Supabase (Postgres, Auth, Storage, Realtime). Proyecto `solicitudes-pago-2027` (`kviomilmiwzvosbglmod`, us-east-1).
+Se instala **una vez por cliente** (su propia base de datos y su propio sitio) y la empresa la administra sola desde la app: áreas, cuentas, presupuestos por año, usuarios y reglas de aprobación. Guía paso a paso: **[INSTALACION.md](INSTALACION.md)**.
 
-> **Nota sobre el stack.** El caso pide Next.js; se eligió Expo (React Native web), que permite reutilizar el mismo código en una app móvil más adelante. Toda la lógica de negocio vive en la base de datos, así que cambiar de frontend no requiere tocar reglas.
+- **Demo:** https://solicitud-pagos-2027.vercel.app (empresa de ejemplo con datos de prueba)
+- **Frontend:** Expo (React Native) con salida web, TypeScript estricto, Expo Router, TanStack Query. El mismo código puede publicarse como app de iOS/Android.
+- **Backend:** Supabase (Postgres con RLS, Auth, Storage, Realtime, Edge Functions).
 
-## Qué pide el caso y dónde se cumple
+## Funciones
 
-| Requisito del caso | Cómo se cumple |
+| Módulo | Qué hace |
 |---|---|
-| **1. Acceso por usuario**: inicio de sesión con usuario y contraseña; la cuenta queda asociada a un departamento | Supabase Auth con correo y contraseña. El administrador crea cada cuenta con rol y departamento; el colaborador no puede elegirlo ni cambiarlo. |
-| **2. Flujo digital y notificaciones**: formulario web, aviso a Finanzas, pago y comprobante para el solicitante | Formulario validado → aviso en tiempo real a Finanzas → aprobar / rechazar → pago con referencia y comprobante adjunto → aviso y descarga para el solicitante. |
-| **3. Dashboard presupuesto 2027**: el pago se refleja solo, Asignado vs. Ejercido vs. Disponible por departamento | Al confirmar el pago la solicitud cuenta como ejercido. Dashboard global y por departamento, desglose por partida y lista de solicitudes que afectan cada presupuesto. |
-| Dolores del Excel (validación, datos bancarios, trazabilidad, control por área) | Ver [Cómo resuelve los dolores del Excel](#cómo-resuelve-los-dolores-del-excel). |
-| TypeScript y Next.js | TypeScript estricto. En lugar de Next.js se usó Expo (ver nota arriba). |
-| Base de datos en la nube (Supabase recomendado) | Supabase. |
-| App publicada + repositorio público + accesos por perfil | https://solicitud-pagos-2027.vercel.app, este repositorio y accesos enviados por privado. |
-| Código limpio y que escale con el volumen | Ver [Escalabilidad](#seguridad) y la estructura por dominio. |
-| README: cómo se implementó, cómo funciona, cómo ejecutarlo y probarlo, qué se priorizó | Secciones *Arquitectura y decisiones*, *Cómo funciona*, *Ejecutar localmente*, *Probar* y *Qué prioricé*. |
+| **Solicitudes** | Formulario con validación estricta (factura, fecha, RFC, CLABE con dígito verificador, tarjeta con Luhn, IVA configurable), factura adjunta, seguimiento con línea de tiempo. |
+| **Bandeja de Finanzas** | Todas las solicitudes con quién las pidió, búsqueda por solicitante, aprobar / rechazar con motivo, registrar pago con referencia y comprobante, exportar a Excel. |
+| **Aprobación por montos** | Opcional: arriba de un monto configurable, Finanzas preaprueba y un administrador **distinto** da la segunda firma antes del pago. |
+| **Dashboard presupuestal** | Asignado vs. ejercido vs. en trámite vs. disponible por área, solicitudes por estatus, desglose por cuenta, detalle de cada solicitud, selector de ejercicio y exportación a Excel. |
+| **Configuración** (admin) | Empresa (nombre, ejercicio vigente, IVA, umbral de segunda firma, correo), **áreas**, **cuentas presupuestales** y qué área usa cada una, **presupuestos por año** (con copia del año anterior). |
+| **Usuarios y seguridad** (admin) | Alta con contraseña temporal y cambio obligatorio, roles, área, desactivar, restablecer contraseña, bitácora de seguridad. |
+| **Avisos** | En la app en tiempo real y, si se configura un proveedor, también por correo. |
+| **Instalación** | Pantalla de configuración inicial protegida con código de instalación; crea la empresa y el primer administrador. |
 
 ## Cómo funciona
 
 | Perfil | Qué puede hacer |
 |---|---|
-| **Colaborador** (`solicitante`) | Ve sólo sus solicitudes y el presupuesto de su departamento. Registra solicitudes, adjunta la factura, cancela mientras esté "enviada", descarga el comprobante cuando se paga. |
-| **Finanzas** (`finanzas`) | Bandeja con todas las solicitudes (con el nombre y departamento de quien solicitó y búsqueda por solicitante), aprueba / rechaza (con motivo), registra el pago con referencia + comprobante, ve el dashboard de todos los departamentos. |
-| **Administrador** (`admin`) | Todo lo de Finanzas, más la pantalla **Usuarios**: alta de usuarios, rol, departamento, desactivar / reactivar, restablecer contraseña y **bitácora de seguridad**. |
-
-**¿Quién solicitó el pago?** Cada solicitud guarda `requester_id` (lo asigna la base con el usuario de la sesión; no se puede falsificar desde el cliente). Se muestra en la bandeja ("Solicitó: nombre · departamento"), en una tarjeta "Solicitante" en el detalle (nombre, correo, departamento, fecha) y en la línea de tiempo junto con quién aprobó y quién pagó.
+| **Colaborador** (`solicitante`) | Ve sólo sus solicitudes y el presupuesto de su área. Registra solicitudes con las cuentas autorizadas para su área, adjunta la factura, cancela mientras esté "enviada", descarga el comprobante cuando se paga. |
+| **Finanzas** (`finanzas`) | Bandeja con todas las solicitudes, aprueba / rechaza, registra pagos, ve el dashboard de todas las áreas y exporta reportes. |
+| **Administrador** (`admin`) | Todo lo de Finanzas, más **Usuarios**, **Configuración** y la **segunda autorización** de montos grandes. |
 
 **Ciclo de una solicitud**
 
 ```
 enviada ──aprobar──▶ aprobada ──pagar (referencia + comprobante)──▶ pagada  → cuenta como "Ejercido"
-   │                     │
-   ├──rechazar(motivo)───┴──▶ rechazada
+   │   └─(monto > umbral)─▶ preaprobada ──2.ª firma (otro admin)──▶ aprobada
+   ├──rechazar (motivo, desde enviada / preaprobada / aprobada)──▶ rechazada
    └──cancelar (solicitante)──▶ cancelada
 ```
 
-Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notifications`) que llega por Realtime: Finanzas recibe "Nueva solicitud #N" y el solicitante "Tu solicitud #N fue aprobada / pagada / rechazada".
+Cada cambio queda en el seguimiento de la solicitud y en la bitácora, y genera avisos: Finanzas recibe "Nueva solicitud #N", los administradores "requiere tu autorización" y el solicitante "Tu solicitud #N fue aprobada / pagada / rechazada".
 
-**Partidas por área:** cada departamento sólo ve y puede usar sus partidas autorizadas (tabla `department_budget_items`; p. ej. TI no ve *Mantenimiento y reparaciones*). La base rechaza cualquier partida fuera de su área aunque se intente por API.
+**Presupuesto:** `Disponible = Asignado − Ejercido (pagado) − En trámite (enviadas, preaprobadas o aprobadas)`. La base rechaza cualquier solicitud que lo exceda (bloqueando el presupuesto del área para que dos solicitudes simultáneas no lo rebasen) y no permite bajar un presupuesto por debajo de lo ya usado. Rechazar o cancelar libera el monto.
 
-**Formatos de captura:** la fecha de factura usa el selector de fecha del navegador (no admite texto); importes sólo aceptan números con 2 decimales; folio y RFC sólo caracteres válidos; titular y banco sin dígitos. La base vuelve a validar todo.
-
-**Dashboard presupuestal:** KPIs globales, solicitudes por estatus (número y monto), tarjeta por departamento con *Ver desglose*, desglose por partida (ejercido y en trámite, con % del presupuesto) y la lista de cada solicitud que afecta el presupuesto (solicitante, proveedor, partida, monto, estatus, fecha de pago). Finanzas ve todos los departamentos; un colaborador ve el desglose de su propio departamento (sin datos bancarios) y sólo puede abrir sus propias solicitudes.
-
-**Presupuesto 2027:** `Disponible = Asignado − Ejercido (pagado) − En trámite (enviadas o aprobadas)`, es decir, lo que todavía se puede solicitar. La base rechaza cualquier solicitud que lo exceda; cuando llega a cero, el dashboard y el formulario lo marcan en rojo como *presupuesto agotado*. Rechazar o cancelar una solicitud libera su monto.
+**Ejercicio fiscal:** las solicitudes se cargan al ejercicio vigente que define el administrador; los años anteriores se consultan en el dashboard.
 
 ## Cómo resuelve los dolores del Excel
 
@@ -58,7 +51,7 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 | Facturas "PENDIENTE", fechas omitidas, sumas manuales | Folio y fecha obligatorios (constraint en BD rechaza "PENDIENTE"); fecha no futura; **total calculado por la base** (`subtotal + IVA`, columna generada) con IVA 16% automático opcional. |
 | Datos bancarios en texto libre | Campos estructurados: método (transferencia/tarjeta), titular, banco, CLABE con **dígito verificador** (misma regla en cliente y en Postgres) o tarjeta con **Luhn**. El banco se autocompleta desde la CLABE. |
 | Sin trazabilidad ni comprobantes | Estatus visibles, línea de tiempo con fecha y responsable, factura y comprobante en un bucket privado con URLs firmadas de 5 minutos. |
-| Sin control presupuestal por área | El departamento se toma del perfil del usuario (no se puede elegir), cada solicitud se liga a una partida, y el dashboard muestra Asignado vs. Ejercido vs. Disponible en tiempo real. |
+| Sin control presupuestal por área | El departamento se toma del perfil del usuario (no se puede elegir), cada solicitud se liga a una cuenta presupuestal, y el dashboard muestra Asignado vs. Ejercido vs. Disponible en tiempo real. |
 
 ## Arquitectura y decisiones
 
@@ -96,19 +89,12 @@ Cada cambio queda en la bitácora (`request_events`) y genera un aviso (`notific
 
 **Escalabilidad.** Listas paginadas por rango (20 por página, "Cargar más"), índices compuestos para los filtros reales (`requester_id, created_at`, `status, created_at`, `department_id, fiscal_year, status`), índices en todas las llaves foráneas, políticas RLS con `(select auth.uid())` para que Postgres las evalúe una vez por consulta, y el resumen presupuestal se agrega en SQL (una sola función) en lugar de traer filas al cliente.
 
-**Qué prioricé (y qué dejé fuera)**
-
-1. *Integridad del dinero y del presupuesto* → reglas en BD, RLS y validación de CLABE.
-2. *Flujo completo de punta a punta* → solicitud, aviso, aprobación, pago con comprobante, reflejo en dashboard.
-3. *Trazabilidad* → bitácora y avisos en tiempo real.
-
-Fuera de alcance por tiempo, como siguientes pasos:
-- Avisos por correo (Edge Function + Resend disparada por el insert en `notifications`).
-- Pantalla de administración de departamentos y presupuestos (hoy se hace en el panel de Supabase).
-- Segundo factor (MFA/TOTP de Supabase Auth) obligatorio para Finanzas y administradores.
-- Lectura automática del XML CFDI para prellenar folio, RFC y montos.
+**Siguientes mejoras posibles**
+- Segundo factor (MFA/TOTP) obligatorio para Finanzas y administradores.
+- Lectura del XML CFDI para prellenar folio, RFC y montos, y validación ante el SAT.
 - Catálogo de proveedores con sus cuentas guardadas.
-- Enmascarar la tarjeta completa al solicitante y cifrar datos bancarios en reposo (pgsodium/Vault).
+- Presupuesto por cuenta y por mes (hoy es por área y año).
+- Cifrado de datos bancarios en reposo (Vault) e importación masiva desde Excel.
 - Pruebas E2E (Playwright) y pruebas de RLS con pgTAP.
 
 ## Estructura
@@ -121,19 +107,24 @@ src/
     (app)/_layout.tsx      # Barra superior, navegación por rol, avisos en tiempo real
     (app)/solicitudes/     # Mis solicitudes · nueva · detalle [id]
     (app)/bandeja.tsx      # Bandeja de Finanzas
-    (app)/presupuesto/     # Dashboard 2027 (index) y desglose por departamento ([departamento])
+    (app)/presupuesto/     # Dashboard por ejercicio (index) y desglose por área ([departamento])
     (app)/notificaciones.tsx
     (app)/usuarios.tsx     # Administración de usuarios + bitácora (sólo admin)
+    (app)/configuracion.tsx # Empresa, áreas, cuentas y presupuestos por año (sólo admin)
     (app)/cuenta.tsx       # Mi cuenta y cambio de contraseña
+    instalacion.tsx        # Configuración inicial de una instalación nueva
   features/                # Acceso a datos por dominio (hooks de TanStack Query)
-    auth/ requests/ budget/ notifications/
+    auth/ requests/ budget/ notifications/ settings/ catalog/ reports/ users/
   components/              # UI reutilizable
   lib/                     # Cliente Supabase, validación (zod), reglas bancarias, archivos, formato
   types/database.ts        # Tipos generados desde el esquema de Supabase
 supabase/
   migrations/              # Esquema, lógica, RLS, storage, usuarios y auditoría (lo aplicado en el proyecto)
   functions/admin-users/   # Edge Function: gestión de usuarios y cambio de contraseña
-  seed.sql                 # Departamentos, partidas y presupuesto 2027
+  functions/setup/         # Edge Function: configuración inicial (una sola vez, con SETUP_TOKEN)
+  functions/send-email/    # Edge Function: avisos por correo (Resend), la invoca la base de datos
+  seed.sql                 # Vacío: una instalación nueva arranca sin datos
+  ejemplos/                # Catálogo de ejemplo para demostraciones
   tests/                   # Script de la prueba extensiva (100+ solicitudes y presupuesto agotado)
 ```
 
@@ -144,19 +135,15 @@ Requisitos: Node 20+.
 ```bash
 npm install
 npx expo install --fix        # alinea versiones con el SDK de Expo instalado
-cp .env.example .env          # ya trae la URL y la llave pública del proyecto
+cp .env.example .env          # URL y llave pública del proyecto Supabase (la demo por omisión)
 npm run web                   # abre http://localhost:8081
 ```
 
 Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web` (genera `dist/`).
 
-### Usar tu propio proyecto Supabase
+### Instalar para un cliente
 
-1. Crea un proyecto y aplica, en orden, los archivos de `supabase/migrations/` (SQL Editor o `supabase db push`).
-2. Ejecuta `supabase/seed.sql`.
-3. Despliega la función: `supabase functions deploy admin-users --no-verify-jwt` (la función valida el token por su cuenta).
-4. Crea el primer administrador (instrucciones al final de `seed.sql`); el resto se da de alta desde la app.
-5. Pon tu URL y llave *publishable* en `.env`.
+Ver **[INSTALACION.md](INSTALACION.md)**: proyecto Supabase, migraciones, funciones y secretos, sitio en Vercel y configuración inicial desde la app.
 
 ## Publicar (Vercel)
 
@@ -164,15 +151,15 @@ Otros comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:
 2. Agrega las variables `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_KEY`.
 3. Deploy.
 
-## Probar
+## Demo
 
-Accesos de prueba: se comparten por privado (un administrador, un usuario de Finanzas y tres colaboradores: TI, Operaciones y Comercial). El inicio de sesión sólo acepta correos con formato válido. Existe además una cuenta de administrador `admin1@demo.mx` con contraseña débil **sólo para pruebas**: desactívala desde *Usuarios* antes de usar la plataforma con datos reales.
+La demo (https://solicitud-pagos-2027.vercel.app) usa una empresa de ejemplo con más de 100 solicitudes en todos los estatus. El área **TI tiene el presupuesto agotado a propósito** para mostrar el bloqueo. Los accesos de prueba se comparten por privado. La cuenta `admin1@demo.mx` tiene una contraseña débil y existe **sólo en la demo**.
 
-Datos actuales: la base tiene más de 100 solicitudes de prueba en todos los estatus, y **TI tiene el presupuesto agotado a propósito** (disponible $0.00) para mostrar el bloqueo. Para registrar una solicitud nueva usa Operaciones, Comercial o Administración.
+Recorrido sugerido:
 
-1. Entra como **colaborador de Operaciones** → *Nueva solicitud*. Prueba a capturar "PENDIENTE" como factura o una CLABE con un dígito cambiado: el formulario lo rechaza. Registra una válida (ej. CLABE `012180014083060958`) y adjunta un PDF.
-2. Entra como **Finanzas** → el aviso aparece en *Avisos* y en la *Bandeja* (filtro "Enviadas"). Abre la solicitud → *Aprobar*. Luego captura la referencia, adjunta el comprobante → *Confirmar pago*.
-3. Revisa el **Dashboard**: Operaciones muestra el monto como ejercido. Entra como colaborador de TI: su disponible es $0.00 y la base rechaza cualquier monto.
-4. Vuelve como **colaborador de Operaciones**: verás el aviso "fue pagada" y podrás descargar el comprobante. Un colaborador de **Comercial** no ve la solicitud de Operaciones.
-5. Entra como **administrador** → *Usuarios* → crea un colaborador. Copia la contraseña temporal, inicia sesión con ella en otra ventana privada: la app exigirá cambiarla. Revisa la *Bitácora de seguridad* (alta, cambio de contraseña, consultas de CLABE).
-6. Desactiva ese usuario: ya no podrá iniciar sesión.
+1. **Administrador → Configuración**: revisa áreas, cuentas, presupuestos por año; activa la aprobación por montos con un umbral (p. ej. 100,000).
+2. **Colaborador de Operaciones → Nueva solicitud**: sólo ve las cuentas de su área; "PENDIENTE" como factura o una CLABE con un dígito cambiado se rechazan. Registra una válida (ej. CLABE `012180014083060958`).
+3. **Finanzas → Bandeja**: aprueba. Si el monto supera el umbral queda *Preaprobada* y otro administrador da la segunda firma. Luego registra el pago con referencia y comprobante.
+4. **Dashboard**: el monto pasa a ejercido; prueba el selector de año y **Exportar a Excel**.
+5. **Colaborador de TI**: disponible $0.00, la base rechaza cualquier monto.
+6. **Usuarios**: alta con contraseña temporal, desactivación y bitácora (incluye cada cambio de configuración).
