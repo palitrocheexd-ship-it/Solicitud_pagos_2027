@@ -141,6 +141,8 @@ export function useCreateRequest() {
       const { data, error } = await supabase
         .from('payment_requests')
         .insert({
+          // El trigger before_request_insert la reemplaza por el ejercicio vigente; se envía sólo porque la columna no tiene default.
+          fiscal_year: 0,
           budget_item_id: values.budgetItemId,
           invoice_number: values.invoiceNumber,
           invoice_date: values.invoiceDate,

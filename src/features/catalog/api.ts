@@ -72,7 +72,7 @@ export function useCatalogAdmin() {
     qc.invalidateQueries({ queryKey: ['fiscal_years'] });
     qc.invalidateQueries({ queryKey: ['audit-log'] });
   };
-  const ok = <T,>(res: { error: unknown; data?: T }) => {
+  const ok = <T,>(res: { error: unknown; data?: T | null }) => {
     if (res.error) throw res.error;
     return res.data as T;
   };
