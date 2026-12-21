@@ -20,7 +20,7 @@ Se instala **una vez por cliente** (su propia base de datos y su propio sitio) y
 |---|---|
 | **Solicitudes** | Formulario con validación estricta (factura, fecha, RFC, CLABE con dígito verificador, tarjeta con Luhn, IVA configurable), factura adjunta, seguimiento con línea de tiempo. |
 | **Bandeja de Finanzas** | Todas las solicitudes con quién las pidió, búsqueda por solicitante, aprobar / rechazar con motivo, registrar pago con referencia y comprobante, exportar a Excel. |
-| **Aprobación por montos** | Opcional: arriba de un monto configurable, Finanzas preaprueba y un administrador **distinto** da la segunda firma antes del pago. |
+| **Aprobación por montos** | Opcional: arriba de un monto configurable, Finanzas preaprueba y un administrador **distinto** da la segunda firma antes del pago. Nadie aprueba sus propias solicitudes. |
 | **Dashboard presupuestal** | Asignado vs. ejercido vs. en trámite vs. disponible por área, solicitudes por estatus, desglose por cuenta, detalle de cada solicitud, selector de ejercicio y exportación a Excel. |
 | **Configuración** (admin) | Empresa (nombre, ejercicio vigente, IVA, umbral de segunda firma, correo), **áreas**, **cuentas presupuestales** y qué área usa cada una, **presupuestos por año** (con copia del año anterior). |
 | **Usuarios y seguridad** (admin) | Alta con contraseña temporal y cambio obligatorio, roles, área, desactivar, restablecer contraseña, bitácora de seguridad. |
@@ -64,7 +64,7 @@ Cada cambio queda en el seguimiento de la solicitud y en la bitácora, y genera 
 **La base de datos es la fuente de verdad, no el cliente.** El frontend valida para dar buena experiencia, pero cada regla se repite en Postgres:
 
 - **RLS en todas las tablas.** Un colaborador sólo puede leer sus solicitudes; Finanzas lee todas. Nadie puede hacer `UPDATE` directo a `payment_requests`: no hay política de update.
-- **Transiciones por RPC** (`approve_request`, `reject_request`, `mark_request_paid`, `cancel_request`, `attach_invoice`), funciones `security definer` que validan rol y estatus de origen. Por eso el linter de Supabase marca un *warning* por cada una: es intencional, cada función revisa permisos internamente.
+- **Transiciones por RPC** (`approve_request`, `reject_request`, `mark_request_paid`, `cancel_request`, `attach_invoice`), funciones `security definer` que validan rol y estatus de origen. `approve_request` además rechaza que alguien apruebe (o dé la segunda firma a) una solicitud que registró. Por eso el linter de Supabase marca un *warning* por cada una: es intencional, cada función revisa permisos internamente.
 - **Trigger `before insert`** fuerza `requester_id = auth.uid()`, departamento del perfil, estatus `enviada`, y rechaza si el monto excede el disponible del departamento.
 - **Helpers en un schema `private`** no expuesto por la API.
 - **Storage privado** con rutas `requests/{id}/factura-*` (sólo el solicitante, mientras está enviada) y `requests/{id}/comprobante-*` (sólo Finanzas, sobre solicitudes aprobadas).

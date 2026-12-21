@@ -43,13 +43,14 @@ Se usa desde cualquier navegador moderno (Chrome, Edge, Safari o Firefox) en com
 5. **Capacitación**: una sesión para administradores y Finanzas, y una breve para colaboradores (el manual de usuario está dentro de la plataforma en **Ayuda**).
 6. **Prueba**: una solicitud de bajo monto de punta a punta antes de operar en real.
 
-Recomendación: nombra al menos **dos administradores**; son necesarios si activas la segunda firma por montos.
+Recomendación: nombra al menos **dos administradores**; son necesarios si activas la segunda firma por montos. Si alguien de Finanzas también registra solicitudes, debe haber otra persona de Finanzas o un administrador que las apruebe.
 
 ## Reglas que la plataforma garantiza
 
 - Ninguna solicitud puede rebasar el presupuesto disponible de su área.
 - Cada área sólo usa las cuentas que el administrador le autoriza.
 - Sólo Finanzas o un administrador aprueban y registran pagos; un pago exige referencia y comprobante.
+- Nadie aprueba sus propias solicitudes: si alguien de Finanzas o un administrador registra una, la aprueba otra persona.
 - Con la segunda firma activa, la autorización final la da un administrador distinto a quien preaprobó.
 - Cada cambio de estatus queda registrado con fecha y responsable.
 
