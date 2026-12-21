@@ -85,7 +85,7 @@ Guía para las personas que usan la plataforma de Control de Pagos y Presupuesto
 2. Si el monto no supera el umbral, queda **Aprobada · por pagar**.
 3. Si lo supera, queda **Preaprobada** y los administradores reciben un aviso. Un administrador distinto a quien preaprobó pulsa **Dar segunda autorización**. El filtro **Por autorizar** muestra las pendientes de esa firma.
 
-Nadie aprueba lo que registró: si tú registraste la solicitud, no verás **Aprobar para pago** ni **Dar segunda autorización**; debe hacerlo otra persona de Finanzas o un administrador.
+Nadie aprueba ni paga lo que registró: si tú registraste la solicitud, no verás **Aprobar para pago**, **Dar segunda autorización** ni el registro del pago; debe hacerlo otra persona de Finanzas o un administrador.
 
 ### Registrar el pago
 
@@ -160,6 +160,7 @@ Para la segunda firma se necesitan al menos **dos administradores**.
 | El monto excede el presupuesto disponible | Pide ampliar el presupuesto o que se liberen solicitudes que ya no proceden |
 | La segunda autorización debe darla otra persona | Otro administrador debe dar la segunda firma |
 | No puedes aprobar una solicitud que registraste tú | Otra persona de Finanzas o un administrador debe aprobarla |
+| No puedes registrar el pago de una solicitud que registraste tú | Otra persona de Finanzas o un administrador debe registrar el pago |
 | No se puede borrar porque ya está en uso | Desactiva el área o la cuenta en lugar de borrarla |
 | No se abre la factura o el comprobante | Permite ventanas emergentes en tu navegador |
 | Pantalla en blanco o error inesperado | Recarga la página; si sigue, avisa a soporte |

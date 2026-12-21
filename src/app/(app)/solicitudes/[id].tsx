@@ -223,7 +223,7 @@ function OwnerActions({ id }: { id: string }) {
 function FinanceActions({ request }: { request: RequestDetail }) {
   const { profile, isAdmin } = useAuth();
   const actions = useRequestActions(request.id);
-  // Nadie aprueba lo que registró (la base también lo impide en approve_request).
+  // Nadie aprueba ni paga lo que registró (la base también lo impide en approve_request y mark_request_paid).
   const isOwnRequest = request.requester_id === profile?.id;
   const canSecondSign = isAdmin && !isOwnRequest && request.first_approved_by !== profile?.id;
   const [reason, setReason] = useState('');
@@ -260,9 +260,11 @@ function FinanceActions({ request }: { request: RequestDetail }) {
       <SectionLabel icon="shield">Acciones de Finanzas</SectionLabel>
       {error ? <ErrorBox message={error} /> : null}
 
-      {isOwnRequest && (request.status === 'enviada' || request.status === 'preaprobada') ? (
+      {isOwnRequest ? (
         <Text style={{ color: colors.muted, marginBottom: space.sm }}>
-          Registraste esta solicitud, así que no puedes aprobarla. Debe aprobarla otra persona de Finanzas o un administrador.
+          {request.status === 'aprobada'
+            ? 'Registraste esta solicitud, así que no puedes registrar su pago. Debe hacerlo otra persona de Finanzas o un administrador.'
+            : 'Registraste esta solicitud, así que no puedes aprobarla. Debe aprobarla otra persona de Finanzas o un administrador.'}
         </Text>
       ) : null}
 
@@ -293,7 +295,7 @@ function FinanceActions({ request }: { request: RequestDetail }) {
             <Button icon="pen" label="Dar segunda autorización" onPress={() => run(() => actions.approve.mutateAsync())} loading={actions.approve.isPending} />
           ) : null}
         </View>
-      ) : (
+      ) : isOwnRequest ? null : (
         <View>
           <Field label="Referencia / clave de rastreo" required value={reference} onChangeText={setReference} placeholder="Ej. SPEI 0012345678" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginBottom: space.md }}>
